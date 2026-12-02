@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg" | "xl";
@@ -6,29 +7,31 @@ interface LogoProps {
   className?: string;
 }
 
-const sizeClasses = {
-  sm: "text-2xl md:text-3xl",
-  md: "text-3xl md:text-4xl",
-  lg: "text-5xl md:text-6xl lg:text-7xl",
-  xl: "text-6xl md:text-7xl lg:text-8xl",
+const sizeMap = {
+  sm: { width: 140, height: 48 },
+  md: { width: 200, height: 70 },
+  lg: { width: 320, height: 110 },
+  xl: { width: 480, height: 160 },
 };
 
 export default function Logo({ size = "md", showSlogan = false, className = "" }: LogoProps) {
+  const dims = sizeMap[size];
+
   return (
-    <Link href="/" className={`inline-block group ${className}`}>
-      <div className="flex flex-col items-start">
-        <span
-          className={`logo-text ${sizeClasses[size]} leading-none tracking-tighter select-none`}
-          style={{ fontFamily: "Impact, Haettenschweiler, 'Arial Black', sans-serif" }}
-        >
-          SLAMKADE
+    <Link href="/" className={`inline-flex flex-col items-start group ${className}`}>
+      <Image
+        src="/logo/slamkade-logo.jpg"
+        alt="SLAMKADE"
+        width={dims.width}
+        height={dims.height}
+        className="object-contain drop-shadow-[0_0_12px_rgba(255,50,50,0.5)] transition group-hover:scale-[1.02]"
+        priority
+      />
+      {showSlogan && (
+        <span className="mt-1 text-[10px] md:text-xs font-bold tracking-[0.2em] text-yellow-400 uppercase">
+          OLD SCHOOL GAMES. NO ORDINARY RULES.
         </span>
-        {showSlogan && (
-          <span className="mt-1 text-[10px] md:text-xs font-bold tracking-[0.25em] text-yellow-400/90 uppercase">
-            OLD SCHOOL GAMES. NO ORDINARY RULES.
-          </span>
-        )}
-      </div>
+      )}
     </Link>
   );
 }

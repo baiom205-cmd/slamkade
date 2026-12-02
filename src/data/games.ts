@@ -19,8 +19,8 @@ export interface Game {
   ratings: ContentRating[];
   access: AccessType;
   status: "prototype" | "coming-soon" | "live";
+  coverImage: string;
   coverGradient: string;
-  coverEmoji: string;
   featured?: boolean;
   popularity: number;
   releaseDate: string;
@@ -39,8 +39,8 @@ export const games: Game[] = [
     ratings: ["humor", "violence"],
     access: "free",
     status: "prototype",
+    coverImage: "/covers/bad-city.jpg",
     coverGradient: "from-red-900 via-orange-800 to-yellow-700",
-    coverEmoji: "🏙️",
     featured: true,
     popularity: 98,
     releaseDate: "2026-01-15",
@@ -57,8 +57,8 @@ export const games: Game[] = [
     ratings: ["humor", "dark"],
     access: "free",
     status: "prototype",
+    coverImage: "/covers/office-hell.jpg",
     coverGradient: "from-slate-800 via-gray-700 to-zinc-600",
-    coverEmoji: "📎",
     featured: true,
     popularity: 87,
     releaseDate: "2026-02-01",
@@ -75,8 +75,8 @@ export const games: Game[] = [
     ratings: ["suggestive", "dark"],
     access: "premium",
     status: "coming-soon",
+    coverImage: "/covers/after-hours.jpg",
     coverGradient: "from-purple-900 via-indigo-900 to-slate-900",
-    coverEmoji: "🍸",
     popularity: 76,
     releaseDate: "2026-04-01",
     tags: ["visual-novel", "adult", "story"],
@@ -92,8 +92,8 @@ export const games: Game[] = [
     ratings: ["violence", "humor"],
     access: "free",
     status: "prototype",
+    coverImage: "/covers/chaos-driver.jpg",
     coverGradient: "from-cyan-800 via-blue-700 to-indigo-800",
-    coverEmoji: "🚗",
     featured: true,
     popularity: 91,
     releaseDate: "2026-01-28",
@@ -110,8 +110,8 @@ export const games: Game[] = [
     ratings: ["violence", "dark"],
     access: "free",
     status: "prototype",
+    coverImage: "/covers/last-survivor.jpg",
     coverGradient: "from-green-950 via-emerald-900 to-black",
-    coverEmoji: "🧟",
     popularity: 84,
     releaseDate: "2026-03-10",
     tags: ["survival", "retro", "horror"],
@@ -127,8 +127,8 @@ export const games: Game[] = [
     ratings: ["humor", "dark"],
     access: "premium",
     status: "coming-soon",
+    coverImage: "/covers/dirty-business.jpg",
     coverGradient: "from-amber-900 via-yellow-800 to-orange-700",
-    coverEmoji: "💼",
     popularity: 72,
     releaseDate: "2026-05-01",
     tags: ["strategy", "management", "satire"],
