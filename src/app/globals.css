@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+  --anthracite: #1a1a1a;
+  --card: #141414;
+  --red: #e11d2a;
+  --red-bright: #ff1a2e;
+  --orange: #ff6b00;
+  --yellow: #ffcc00;
+  --muted: #a0a0a0;
+  --border: #2a2a2a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-anthracite: var(--anthracite);
+  --color-card: var(--card);
+  --color-red: var(--red);
+  --color-red-bright: var(--red-bright);
+  --color-orange: var(--orange);
+  --color-yellow: var(--yellow);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+/* Subtle grunge texture via CSS */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle at 20% 30%, rgba(255, 26, 46, 0.03) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(255, 107, 0, 0.02) 0%, transparent 40%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Logo text effect */
+.logo-text {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #ffcc00 0%, #ff6b00 40%, #e11d2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 
+    0 0 20px rgba(255, 26, 46, 0.4),
+    2px 2px 0 #1a0505,
+    -1px -1px 0 #ffcc00;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+}
+
+.logo-text-sm {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffcc00 0%, #ff6b00 45%, #e11d2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Card hover */
+.game-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.game-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(225, 29, 42, 0.25);
+  border-color: var(--red);
+}
+
+/* Button styles */
+.btn-primary {
+  background: linear-gradient(180deg, #ff1a2e 0%, #c41020 100%);
+  color: white;
+  font-weight: 700;
+  border: 2px solid #ff4d5c;
+  box-shadow: 0 4px 0 #8a0c16, 0 6px 12px rgba(0,0,0,0.4);
+  transition: all 0.15s ease;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #ff3344 0%, #e11d2a 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #8a0c16, 0 8px 16px rgba(0,0,0,0.5);
+}
+
+.btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #8a0c16;
+}
+
+.btn-secondary {
+  background: var(--anthracite);
+  color: white;
+  font-weight: 600;
+  border: 2px solid var(--border);
+  transition: all 0.15s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--red);
+  color: var(--yellow);
+}
+
+/* Category badges */
+.category-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #111;
+}
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--red);
+}
+
+/* Content rating colors */
+.rating-humor { background: #4a3728; color: #ffb86c; }
+.rating-violence { background: #3a1a1a; color: #ff6b6b; }
+.rating-dark { background: #1a1a2e; color: #a78bfa; }
+.rating-explicit { background: #2e1a2e; color: #f472b6; }
+.rating-free { background: #1a2e1a; color: #4ade80; }
+.rating-premium { background: #2e2a1a; color: #fbbf24; }
