@@ -11,36 +11,36 @@ export default function Hero() {
   if (!game) return null;
 
   return (
-    <section className="relative border-b border-border bg-black">
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
-        <div className="relative overflow-hidden rounded-xl border border-red/40 shadow-2xl shadow-red/20">
+    <section className="relative bg-black">
+      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
+        <div className="relative overflow-hidden rounded-xl border border-red/50 shadow-2xl shadow-red/30">
           <div className="absolute inset-0">
             <Image
               src={game.coverImage}
               alt=""
               fill
-              className="object-cover object-center opacity-60"
+              className="object-cover object-center"
               priority
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/30" />
           </div>
 
-          <div className="relative flex min-h-[280px] flex-col justify-center gap-6 p-6 md:min-h-[340px] md:flex-row md:items-center md:p-10 lg:min-h-[380px]">
-            <div className="flex-1 space-y-4 z-10 max-w-xl">
-              <h1 className="text-5xl font-black uppercase leading-none tracking-tight text-white drop-shadow-lg md:text-6xl lg:text-7xl">
+          <div className="relative flex min-h-[300px] items-center p-6 md:min-h-[380px] md:p-10 lg:min-h-[420px]">
+            <div className="z-10 max-w-lg space-y-4">
+              <h1 className="text-6xl font-black uppercase leading-none tracking-tight text-white drop-shadow-lg md:text-7xl lg:text-8xl">
                 <span className="bg-gradient-to-r from-white via-yellow-200 to-orange-400 bg-clip-text text-transparent">
                   BAD
                 </span>
                 <span className="text-red"> CITY</span>
               </h1>
 
-              <p className="text-base text-gray-200 md:text-lg max-w-md">
+              <p className="text-base text-gray-100 md:text-lg">
                 Una città fuori controllo.<br />
                 Azione, caos e zero morali.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <span className="rounded bg-yellow-400 px-3 py-1 text-xs font-black uppercase tracking-wider text-black">
+                <span className="rounded bg-yellow-400 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-black">
                   COMING SOON
                 </span>
                 <Link
@@ -51,25 +51,12 @@ export default function Hero() {
                 </Link>
               </div>
             </div>
-
-            <div className="relative z-10 hidden md:block">
-              <div className="relative h-56 w-72 overflow-hidden rounded-lg border-2 border-white/20 shadow-xl lg:h-64 lg:w-80">
-                <Image
-                  src={game.coverImage}
-                  alt={game.title}
-                  fill
-                  className="object-cover object-center"
-                  sizes="320px"
-                  priority
-                />
-              </div>
-            </div>
           </div>
 
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-            <span className="h-2 w-2 rounded-full bg-red" />
-            <span className="h-2 w-2 rounded-full bg-white/30" />
-            <span className="h-2 w-2 rounded-full bg-white/30" />
+            <span className="h-2.5 w-2.5 rounded-full bg-red" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/40" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/40" />
           </div>
         </div>
       </div>
