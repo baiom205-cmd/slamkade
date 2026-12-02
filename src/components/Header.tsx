@@ -5,12 +5,12 @@ import { useState } from "react";
 import Logo from "./Logo";
 
 const navItems = [
-  { href: "/", label: "HOME", icon: "🏠" },
-  { href: "/games", label: "GIOCHI", icon: "🎮" },
-  { href: "/categories", label: "CATEGORIE", icon: "📁" },
-  { href: "/games?sort=popular", label: "PIÙ POPOLARI", icon: "🔥" },
-  { href: "/games?sort=newest", label: "NOVITÀ", icon: "✨" },
-  { href: "/premium", label: "PREMIUM", icon: "👑" },
+  { href: "/", label: "HOME", active: true },
+  { href: "/games", label: "GIOCHI" },
+  { href: "/categories", label: "CATEGORIE" },
+  { href: "/games?sort=popular", label: "PIÙ POPOLARI" },
+  { href: "/games?sort=newest", label: "NOVITÀ" },
+  { href: "/premium", label: "PREMIUM", highlight: true },
 ];
 
 export default function Header() {
@@ -18,19 +18,26 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-black/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 md:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
         <div className="flex-shrink-0">
           <Logo size="sm" />
         </div>
 
-        <nav className="hidden items-center gap-0.5 lg:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {navItems.map((item) => (
             <Link
               key={item.href + item.label}
               href={item.href}
-              className="flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold tracking-wide text-muted transition-colors hover:bg-white/5 hover:text-yellow-400"
+              className={`
+                rounded px-3 py-1.5 text-xs font-bold tracking-wide transition-colors
+                ${item.active
+                  ? "bg-red text-white"
+                  : item.highlight
+                    ? "text-yellow-400 hover:text-yellow-300"
+                    : "text-gray-300 hover:text-white hover:bg-white/5"
+                }
+              `}
             >
-              <span className="text-sm">{item.icon}</span>
               {item.label}
             </Link>
           ))}
@@ -39,21 +46,27 @@ export default function Header() {
         <div className="flex items-center gap-2">
           <Link
             href="/search"
-            className="rounded-md border border-border bg-anthracite px-3 py-1.5 text-sm text-muted transition hover:border-red hover:text-white"
+            className="rounded border border-border bg-anthracite px-3 py-1.5 text-sm text-muted hover:border-red hover:text-white transition"
             aria-label="Cerca"
           >
             🔍
           </Link>
           <Link
             href="/#profile"
-            className="hidden rounded-md border border-border bg-anthracite px-3 py-1.5 text-xs font-bold text-white transition hover:border-yellow hover:text-yellow-400 sm:inline-block"
+            className="hidden sm:inline-flex rounded border border-border bg-anthracite px-3 py-1.5 text-xs font-bold text-white hover:border-yellow hover:text-yellow-400 transition"
           >
-            PROGRESSI
+            ACCEDI
+          </Link>
+          <Link
+            href="/#profile"
+            className="hidden sm:inline-flex rounded bg-red px-3 py-1.5 text-xs font-bold text-white hover:bg-red-bright transition"
+          >
+            REGISTRATI
           </Link>
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="rounded-md border border-border p-2 text-white lg:hidden"
+            className="rounded border border-border p-2 text-white lg:hidden"
             aria-label="Menu"
           >
             {mobileOpen ? "✕" : "☰"}
@@ -69,19 +82,13 @@ export default function Header() {
                 key={item.href + item.label}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 border-b border-border/40 py-3 text-sm font-bold tracking-wide text-muted transition-colors hover:text-yellow-400"
+                className={`border-b border-border/40 py-3 text-sm font-bold tracking-wide ${
+                  item.active ? "text-red" : item.highlight ? "text-yellow-400" : "text-gray-300"
+                }`}
               >
-                <span>{item.icon}</span>
                 {item.label}
               </Link>
             ))}
-            <Link
-              href="/#profile"
-              onClick={() => setMobileOpen(false)}
-              className="py-3 text-sm font-bold text-yellow-400"
-            >
-              PROGRESSI / PROFILO
-            </Link>
           </div>
         </nav>
       )}
