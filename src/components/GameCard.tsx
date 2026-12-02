@@ -1,9 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Game } from "@/data/games";
 
 interface GameCardProps {
   game: Game;
-  priority?: boolean;
 }
 
 export default function GameCard({ game }: GameCardProps) {
@@ -24,24 +24,24 @@ export default function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${game.slug}`}
-      className="game-card group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card"
+      className="game-card group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg"
     >
-      {/* Cover */}
-      <div
-        className={`relative aspect-[4/3] bg-gradient-to-br ${game.coverGradient} flex items-center justify-center`}
-      >
-        <span className="text-6xl opacity-80 transition group-hover:scale-110 group-hover:opacity-100">
-          {game.coverEmoji}
-        </span>
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <Image
+          src={game.coverImage}
+          alt={game.title}
+          fill
+          className="object-cover transition duration-300 group-hover:scale-105"
+          sizes="(max-width: 768px) 100vw, 33vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
-        {/* Status badge */}
         <span
           className={`absolute left-2 top-2 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${statusColor}`}
         >
           {statusLabel}
         </span>
 
-        {/* Access badge */}
         <span
           className={`absolute right-2 top-2 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
             game.access === "premium" ? "rating-premium" : "rating-free"
@@ -51,9 +51,8 @@ export default function GameCard({ game }: GameCardProps) {
         </span>
       </div>
 
-      {/* Info */}
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="text-base font-black uppercase tracking-wide text-white group-hover:text-yellow-400">
+        <h3 className="text-base font-black uppercase tracking-wide text-white group-hover:text-yellow-400 transition">
           {game.title}
         </h3>
         <p className="mt-1 line-clamp-2 text-xs text-muted">{game.shortDescription}</p>
