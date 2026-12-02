@@ -31,7 +31,7 @@ export default function GameCard({ game }: GameCardProps) {
           src={game.coverImage}
           alt={game.title}
           fill
-          className="object-cover transition duration-300 group-hover:scale-105"
+          className="object-cover object-center transition duration-300 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, 33vw"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
