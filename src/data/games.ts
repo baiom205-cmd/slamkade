@@ -1,0 +1,158 @@
+import { CategorySlug } from "./categories";
+
+export type ContentRating =
+  | "humor"
+  | "violence"
+  | "dark"
+  | "suggestive"
+  | "explicit";
+
+export type AccessType = "free" | "premium";
+
+export interface Game {
+  id: string;
+  slug: string;
+  title: string;
+  shortDescription: string;
+  description: string;
+  categories: CategorySlug[];
+  ratings: ContentRating[];
+  access: AccessType;
+  status: "prototype" | "coming-soon" | "live";
+  coverGradient: string;
+  coverEmoji: string;
+  featured?: boolean;
+  popularity: number;
+  releaseDate: string;
+  tags: string[];
+}
+
+export const games: Game[] = [
+  {
+    id: "bad-city",
+    slug: "bad-city",
+    title: "BAD CITY",
+    shortDescription: "Arcade mayhem in a city that hates you. Survive the streets, break the rules.",
+    description:
+      "Welcome to Bad City — a neon-soaked, crime-ridden playground where every corner hides a new way to die (or make someone else die first). Classic arcade gameplay with black humor, over-the-top violence and zero moral compass. Score high, look good doing it, and never trust the mayor.",
+    categories: ["classic-arcade", "black-humor", "violence"],
+    ratings: ["humor", "violence"],
+    access: "free",
+    status: "prototype",
+    coverGradient: "from-red-900 via-orange-800 to-yellow-700",
+    coverEmoji: "🏙️",
+    featured: true,
+    popularity: 98,
+    releaseDate: "2026-01-15",
+    tags: ["arcade", "action", "score-attack"],
+  },
+  {
+    id: "office-hell",
+    slug: "office-hell",
+    title: "OFFICE HELL",
+    shortDescription: "Satirical interactive choices in the ultimate corporate nightmare.",
+    description:
+      "You are a disposable middle-manager in a company that runs on caffeine, passive aggression and quarterly targets. Make choices. Suffer consequences. Climb the ladder or burn it down. A darkly comic interactive experience about modern work.",
+    categories: ["black-humor", "no-morals"],
+    ratings: ["humor", "dark"],
+    access: "free",
+    status: "prototype",
+    coverGradient: "from-slate-800 via-gray-700 to-zinc-600",
+    coverEmoji: "📎",
+    featured: true,
+    popularity: 87,
+    releaseDate: "2026-02-01",
+    tags: ["interactive", "satire", "choices"],
+  },
+  {
+    id: "after-hours",
+    slug: "after-hours",
+    title: "AFTER HOURS",
+    shortDescription: "Adult visual novel. Late nights, bad decisions, interesting company.",
+    description:
+      "A mature visual novel about the things that happen after the office lights go out. Branching stories, adult characters and situations. Explicit content will be gated behind age verification in future versions.",
+    categories: ["after-dark"],
+    ratings: ["suggestive", "dark"],
+    access: "premium",
+    status: "coming-soon",
+    coverGradient: "from-purple-900 via-indigo-900 to-slate-900",
+    coverEmoji: "🍸",
+    popularity: 76,
+    releaseDate: "2026-04-01",
+    tags: ["visual-novel", "adult", "story"],
+  },
+  {
+    id: "chaos-driver",
+    slug: "chaos-driver",
+    title: "CHAOS DRIVER",
+    shortDescription: "Arcade driving at its most unhinged. Rules optional.",
+    description:
+      "Drive like the city is ending. Collect points, cause maximum chaos, avoid (or embrace) the consequences. Pure arcade driving with physics that make no sense and a soundtrack that punches you in the face.",
+    categories: ["classic-arcade", "chaos", "violence"],
+    ratings: ["violence", "humor"],
+    access: "free",
+    status: "prototype",
+    coverGradient: "from-cyan-800 via-blue-700 to-indigo-800",
+    coverEmoji: "🚗",
+    featured: true,
+    popularity: 91,
+    releaseDate: "2026-01-28",
+    tags: ["driving", "arcade", "chaos"],
+  },
+  {
+    id: "last-survivor",
+    slug: "last-survivor",
+    title: "LAST SURVIVOR",
+    shortDescription: "Retro survival. One life. Endless night. No second chances.",
+    description:
+      "A brutal retro survival experience. Scavenge, craft, fight and try not to become just another body in the dark. Classic arcade tension meets modern survival systems.",
+    categories: ["classic-arcade", "violence", "no-morals"],
+    ratings: ["violence", "dark"],
+    access: "free",
+    status: "prototype",
+    coverGradient: "from-green-950 via-emerald-900 to-black",
+    coverEmoji: "🧟",
+    popularity: 84,
+    releaseDate: "2026-03-10",
+    tags: ["survival", "retro", "horror"],
+  },
+  {
+    id: "dirty-business",
+    slug: "dirty-business",
+    title: "DIRTY BUSINESS",
+    shortDescription: "Run a morally bankrupt empire. Profit is the only score that matters.",
+    description:
+      "Build, expand and exploit in this ironic management strategy game. Hire the worst people, cut every corner and watch the money roll in. A satirical take on capitalism with zero redeeming qualities — and that's the point.",
+    categories: ["black-humor", "no-morals", "chaos"],
+    ratings: ["humor", "dark"],
+    access: "premium",
+    status: "coming-soon",
+    coverGradient: "from-amber-900 via-yellow-800 to-orange-700",
+    coverEmoji: "💼",
+    popularity: 72,
+    releaseDate: "2026-05-01",
+    tags: ["strategy", "management", "satire"],
+  },
+];
+
+export function getGameBySlug(slug: string): Game | undefined {
+  return games.find((g) => g.slug === slug);
+}
+
+export function getFeaturedGames(): Game[] {
+  return games.filter((g) => g.featured).sort((a, b) => b.popularity - a.popularity);
+}
+
+export function getGamesByCategory(category: CategorySlug): Game[] {
+  return games.filter((g) => g.categories.includes(category));
+}
+
+export function getPopularGames(limit = 6): Game[] {
+  return [...games].sort((a, b) => b.popularity - a.popularity).slice(0, limit);
+}
+
+export function getNewestGames(limit = 6): Game[] {
+  return [...games]
+    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
+    .slice(0, limit);
+}
