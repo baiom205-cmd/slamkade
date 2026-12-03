@@ -23,6 +23,7 @@ type EnemySprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.
   kind: EnemyKind;
   nextAttackAt: number;
   speed: number;
+  motionOffset: number;
   state: EnemyState;
   stateUntil: number;
   shadow: Phaser.GameObjects.Ellipse;
@@ -581,6 +582,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.maxHp = maxHp;
     enemy.nextAttackAt = this.time.now + (boss ? 1650 : Phaser.Math.Between(850, 1350));
     enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 76 + Math.min(18, this.wave) : kind === "armored" ? 91 + Math.min(18, this.wave) : kind === "agile" ? 148 + Math.min(32, this.wave * 1.4) : 108 + Math.min(28, this.wave * 1.2);
+    enemy.motionOffset = Phaser.Math.Between(0, 1000);
     enemy.state = "approach";
     enemy.stateUntil = 0;
     enemy.attackStyle = "strike";
@@ -1027,9 +1029,28 @@ class BadCityScene extends Phaser.Scene {
       const stoppingDistance = enemy.kind === "boss" ? 142 : enemy.kind === "heavy" || enemy.kind === "armored" ? 104 : enemy.kind === "agile" ? 70 : 82;
       if (distance > stoppingDistance || verticalDistance > 78) {
         enemy.state = "approach";
-        enemy.setVelocityX(Math.sign(dx) * enemy.speed);
+        const direction = Math.sign(dx) || 1;
+        let pace = 1;
+        if (enemy.kind === "heavy") {
+          // The heavy advances with weight: a short push followed by a slower recovery step.
+          const stride = Math.sin((time + enemy.motionOffset) / 360);
+          pace = stride > 0 ? 1.18 : 0.58;
+          enemy.angle = -direction * (stride > 0 ? 4.5 : -1.5);
+        } else if (enemy.kind === "agile") {
+          // The agile fighter darts in quick bursts and constantly changes its rhythm.
+          const weave = Math.sin((time + enemy.motionOffset) / 145);
+          pace = weave > 0.42 ? 1.38 : weave < -0.55 ? 0.68 : 1.02;
+          enemy.angle = weave * 6.5;
+        } else if (enemy.kind === "armored") {
+          // The armored fighter keeps its center low and advances behind its guard.
+          const step = Math.sin((time + enemy.motionOffset) / 310);
+          pace = 0.82 + Math.max(0, step) * 0.18;
+          enemy.angle = step * 1.25;
+        } else {
+          enemy.angle = 0;
+        }
+        enemy.setVelocityX(direction * enemy.speed * pace);
         if (enemy.kind === "thug" && enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
-        else if (enemy.kind !== "boss" && enemy.kind !== "thug") enemy.angle = Math.sin(time / (enemy.kind === "agile" ? 75 : 145)) * (enemy.kind === "agile" ? 3.5 : 1.2);
       } else {
         enemy.setVelocityX(0);
         if (enemy.kind === "thug" && enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
