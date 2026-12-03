@@ -152,7 +152,7 @@ class BadCityScene extends Phaser.Scene {
     });
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
       ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
-        this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}/${kind}-${frame}.png`);
+        this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}-${frame}.png`);
       });
     });
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
