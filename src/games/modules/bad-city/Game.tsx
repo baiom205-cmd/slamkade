@@ -17,7 +17,7 @@ type TouchState = {
 
 type EnemyKind = "thug" | "heavy" | "agile" | "armored" | "boss";
 type EnemyState = "approach" | "windup" | "charging" | "recover" | "hit" | "defeated";
-type EnemySprite = Phaser.Physics.Arcade.Sprite & {
+type EnemySprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body } & {
   hp: number;
   maxHp: number;
   kind: EnemyKind;
