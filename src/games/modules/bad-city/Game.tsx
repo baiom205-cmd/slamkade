@@ -1067,8 +1067,19 @@ class BadCityScene extends Phaser.Scene {
             enemy.nextAttackAt = time + (enemy.phaseTwo ? 1250 : 1750);
           } else {
             enemy.attackStyle = "strike";
-            enemy.stateUntil = time + (enemy.kind === "agile" ? 280 : 390);
+            enemy.stateUntil = time + (enemy.kind === "agile" ? 280 : enemy.kind === "heavy" ? 520 : enemy.kind === "armored" ? 460 : 390);
             enemy.nextAttackAt = time + (enemy.kind === "heavy" || enemy.kind === "armored" ? 2050 : enemy.kind === "agile" ? 1500 : 2250);
+            const facing = Math.sign(dx) || 1;
+            if (enemy.kind === "heavy") {
+              // Shoulder-first wind-up: the heavy visibly loads its weight before striking.
+              this.tweens.add({ targets: enemy, angle: -facing * 7, scaleX: enemy.scaleX * 1.07, scaleY: enemy.scaleY * 0.96, duration: 230, yoyo: true, ease: "Back.easeOut" });
+            } else if (enemy.kind === "agile") {
+              // A quick double feint makes the agile fighter hard to read.
+              this.tweens.add({ targets: enemy, x: enemy.x - facing * 18, angle: facing * 5, duration: 70, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
+            } else if (enemy.kind === "armored") {
+              // The armored fighter braces behind its chest plate before attacking.
+              this.tweens.add({ targets: enemy, angle: facing * 3, scaleX: enemy.scaleX * 0.94, scaleY: enemy.scaleY * 1.035, duration: 220, yoyo: true, ease: "Sine.easeInOut" });
+            }
           }
           this.clearEnemyAlert(enemy);
           if (enemy.kind === "boss") {
