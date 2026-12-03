@@ -764,7 +764,7 @@ class BadCityScene extends Phaser.Scene {
       enemy.setTint(0xffddd2);
       this.cameras.main.shake(520, 0.012);
       this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.86, "IL SINDACO È CADUTO!", "#ffe05c", 22);
-    } else {
+    } else if (enemy.kind === "thug") {
       enemy.play("enemy-fall", true);
     }
     enemy.shadow.setAlpha(0.18);
@@ -941,7 +941,8 @@ class BadCityScene extends Phaser.Scene {
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         enemy.clearTint();
-        if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+        if (enemy.kind === "thug") enemy.play("enemy-idle", true);
+        else if (enemy.kind !== "boss") enemy.angle = 0;
       }
 
       if (enemy.state === "charging") {
@@ -956,7 +957,8 @@ class BadCityScene extends Phaser.Scene {
           enemy.setVelocityX(0);
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
-          if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+          if (enemy.kind === "thug") enemy.play("enemy-idle", true);
+        else if (enemy.kind !== "boss") enemy.angle = 0;
         }
         return;
       }
@@ -1015,7 +1017,8 @@ class BadCityScene extends Phaser.Scene {
         enemy.setVelocityX(0);
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
-        if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+        if (enemy.kind === "thug") enemy.play("enemy-idle", true);
+        else if (enemy.kind !== "boss") enemy.angle = 0;
         else if (!enemy.bossMotion?.isPlaying()) {
           enemy.bossMotion = this.tweens.add({ targets: enemy, y: GROUND_TOP - 4, duration: 720, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         }
