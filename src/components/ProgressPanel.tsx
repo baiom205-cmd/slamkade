@@ -365,7 +365,7 @@ export default function ProgressPanel() {
                 </button>
               </form>
               <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">
-                Nessuna password. L'email resta privata; nelle classifiche verrà mostrato solo il nickname.
+                Nessuna password. L&apos;email resta privata; nelle classifiche verrà mostrato solo il nickname.
               </p>
               <button
                 type="button"
