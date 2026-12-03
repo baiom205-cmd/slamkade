@@ -734,10 +734,10 @@ class BadCityScene extends Phaser.Scene {
     enemy.state = "hit";
     enemy.stateUntil = this.time.now + 245;
     enemy.setTint(enemy.kind === "boss" ? 0xffe6dc : 0xffffff);
+    const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
     if (enemy.kind === "thug") enemy.play("enemy-hit", true);
     else this.tweens.add({ targets: enemy, x: enemy.x + knockDirection * 15, angle: enemy.kind === "boss" ? -knockDirection * 5 : knockDirection * 4, duration: 75, yoyo: true, repeat: 1 });
-    else this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.clearTint(); });
-    const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
+    this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.clearTint(); });
     enemy.setVelocity(knockDirection * 175, -45);
     this.registerCombo(this.time.now);
     this.createImpact(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.62, enemy.kind === "boss" ? 0xff3858 : 0xffc54d, enemy.kind === "boss");
