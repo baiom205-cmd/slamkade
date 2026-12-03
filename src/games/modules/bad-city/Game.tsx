@@ -736,7 +736,11 @@ class BadCityScene extends Phaser.Scene {
     const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
     if (enemy.kind !== "boss") enemy.play("enemy-hit", true);
     this.tweens.add({ targets: enemy, x: enemy.x + knockDirection * 15, angle: enemy.kind === "boss" ? -knockDirection * 5 : knockDirection * 4, duration: 75, yoyo: true, repeat: 1 });
-    this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.kind === "boss" ? enemy.clearTint() : enemy.setTint(enemy.variantTint); });
+    this.time.delayedCall(150, () => {
+      if (!enemy.active || enemy.state === "defeated") return;
+      if (enemy.kind === "boss") enemy.clearTint();
+      else enemy.setTint(enemy.variantTint);
+    });
     enemy.setVelocity(knockDirection * 175, -45);
     this.registerCombo(this.time.now);
     this.createImpact(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.62, enemy.kind === "boss" ? 0xff3858 : 0xffc54d, enemy.kind === "boss");
@@ -999,7 +1003,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.state = "recover";
           enemy.stateUntil = time + (enemy.kind === "boss" ? 650 : 460);
           if (enemy.kind === "boss") this.tweens.add({ targets: enemy, scaleX: enemy.scaleX * 1.18, x: enemy.x + Math.sign(this.hero.x - enemy.x) * (enemy.phaseTwo ? 46 : 30), duration: 190, yoyo: true, ease: "Quad.easeOut" });
-          else if (enemy.kind !== "boss") enemy.play("enemy-attack", true);
+          else enemy.play("enemy-attack", true);
           const attackRange = enemy.kind === "boss" ? 154 : enemy.kind === "heavy" || enemy.kind === "armored" ? 112 : enemy.kind === "agile" ? 98 : 90;
           if (distance < attackRange && verticalDistance < 90) {
             this.damagePlayer(enemy.kind === "boss" ? (enemy.phaseTwo ? 25 : 19) : enemy.kind === "heavy" ? 18 : enemy.kind === "armored" ? 16 : enemy.kind === "agile" ? 8 : 10, time);
