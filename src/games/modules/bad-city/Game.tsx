@@ -592,7 +592,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const scale = boss ? 0.32 : kind === "heavy" ? 0.26 : kind === "agile" ? 0.235 : kind === "armored" ? 0.245 : 0.29;
+    const scale = boss ? 0.32 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
     enemy.setScale(scale);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
@@ -1032,17 +1032,17 @@ class BadCityScene extends Phaser.Scene {
           // The heavy advances with weight: a short push followed by a slower recovery step.
           const stride = Math.sin((time + enemy.motionOffset) / 360);
           pace = stride > 0 ? 1.18 : 0.58;
-          enemy.angle = -direction * (stride > 0 ? 4.5 : -1.5);
+          enemy.angle = -direction * (stride > 0 ? 2.4 : -1.2);
         } else if (enemy.kind === "agile") {
           // The agile fighter darts in quick bursts and constantly changes its rhythm.
           const weave = Math.sin((time + enemy.motionOffset) / 145);
           pace = weave > 0.42 ? 1.38 : weave < -0.55 ? 0.68 : 1.02;
-          enemy.angle = weave * 6.5;
+          enemy.angle = weave * 3.2;
         } else if (enemy.kind === "armored") {
           // The armored fighter keeps its center low and advances behind its guard.
           const step = Math.sin((time + enemy.motionOffset) / 310);
           pace = 0.82 + Math.max(0, step) * 0.18;
-          enemy.angle = step * 1.25;
+          enemy.angle = step * 0.8;
         } else {
           enemy.angle = 0;
         }
@@ -1050,7 +1050,10 @@ class BadCityScene extends Phaser.Scene {
         if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
       } else {
         enemy.setVelocityX(0);
-        if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
+        if (enemy.kind !== "boss") {
+          if (enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
+          enemy.angle = 0;
+        }
         if (time >= enemy.nextAttackAt) {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
