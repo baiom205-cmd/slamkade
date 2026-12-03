@@ -2,8 +2,18 @@ import Link from "next/link";
 import Hero from "@/components/Hero";
 import GameCard from "@/components/GameCard";
 import CategoryCard from "@/components/CategoryCard";
+import ProgressPanel from "@/components/ProgressPanel";
 import { categories } from "@/data/categories";
 import { getPopularGames } from "@/data/games";
+
+function GamepadMark() {
+  return (
+    <svg viewBox="0 0 32 24" aria-hidden="true" className="section-mark">
+      <path d="M8 3h16c3 0 5 2 6 6l1 7c.5 4-4 6-7 3l-3-3H11l-3 3c-3 3-7 1-7-3l1-7c1-4 3-6 6-6Z" fill="currentColor" />
+      <path d="M9 8v7M5.5 11.5h7M22 10h.1M26 14h.1" stroke="#151515" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function HomePage() {
   const popular = getPopularGames(6);
@@ -12,41 +22,30 @@ export default function HomePage() {
     <>
       <Hero />
 
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-black uppercase tracking-wide text-white md:text-xl">
-            <span className="text-red">🎮</span> Esplora l&apos;Arcade
-          </h2>
-          <Link href="/categories" className="text-sm font-bold text-gray-400 hover:text-yellow-400">
-            Vedi tutte le categorie →
-          </Link>
+      <section className="arcade-section mx-auto max-w-[1490px] px-4 py-7 md:px-6 md:py-8">
+        <div className="section-heading">
+          <h2><GamepadMark /> ESPLORA L&apos;ARCADE</h2>
+          <Link href="/categories">Vedi tutte le categorie <span aria-hidden="true">→</span></Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {categories.map((cat) => (
-            <CategoryCard key={cat.slug} category={cat} />
-          ))}
+        <div className="category-grid">
+          {categories.map((category) => <CategoryCard key={category.slug} category={category} />)}
         </div>
       </section>
 
-      <section className="border-t border-zinc-800 bg-zinc-950/50 py-8">
-        <div className="mx-auto max-w-7xl px-4 md:px-6">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-black uppercase tracking-wide text-white md:text-xl">
-              <span className="text-yellow-400">★</span> Giochi in evidenza
-            </h2>
-            <Link href="/games" className="text-sm font-bold text-gray-400 hover:text-yellow-400">
-              Vedi tutti i giochi →
-            </Link>
+      <section className="featured-section border-t border-zinc-800">
+        <div className="mx-auto max-w-[1490px] px-4 py-8 md:px-6 md:py-9">
+          <div className="section-heading">
+            <h2><span className="featured-star">★</span> GIOCHI IN EVIDENZA</h2>
+            <Link href="/games">Vedi tutti i giochi <span aria-hidden="true">→</span></Link>
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {popular.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
+          <div className="game-grid">
+            {popular.map((game) => <GameCard key={game.id} game={game} />)}
           </div>
         </div>
       </section>
+
+      <ProgressPanel />
     </>
   );
 }

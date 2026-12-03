@@ -9,6 +9,9 @@ export type ContentRating =
 
 export type AccessType = "free" | "premium";
 
+/** Runtime planned for each title. Phaser is loaded only by games that need it. */
+export type GameEngine = "phaser" | "react";
+
 export interface Game {
   id: string;
   slug: string;
@@ -19,11 +22,13 @@ export interface Game {
   ratings: ContentRating[];
   access: AccessType;
   status: "prototype" | "coming-soon" | "live";
+  engine: GameEngine;
+  saveFormatVersion: number;
   coverImage: string;
   coverGradient: string;
   featured?: boolean;
-  popularity: number;
-  releaseDate: string;
+  popularity?: number;
+  releaseDate?: string;
   tags: string[];
 }
 
@@ -32,105 +37,105 @@ export const games: Game[] = [
     id: "bad-city",
     slug: "bad-city",
     title: "BAD CITY",
-    shortDescription: "Arcade mayhem in a city that hates you. Survive the streets, break the rules.",
+    shortDescription: "Una città che ti odia. Sopravvivi alle strade e infrangi ogni regola.",
     description:
-      "Welcome to Bad City — a neon-soaked, crime-ridden playground where every corner hides a new way to die (or make someone else die first). Classic arcade gameplay with black humor, over-the-top violence and zero moral compass. Score high, look good doing it, and never trust the mayor.",
+      "Benvenuto a Bad City: una metropoli al neon dove ogni angolo nasconde un guaio. Gameplay arcade, umorismo nero, azione esagerata e zero bussola morale. Fai il punteggio più alto e non fidarti mai del sindaco.",
     categories: ["classic-arcade", "black-humor", "violence"],
     ratings: ["humor", "violence"],
     access: "free",
     status: "prototype",
+    engine: "phaser",
+    saveFormatVersion: 1,
     coverImage: "/covers/bad-city.jpg",
     coverGradient: "from-red-900 via-orange-800 to-yellow-700",
     featured: true,
-    popularity: 98,
-    releaseDate: "2026-01-15",
     tags: ["arcade", "action", "score-attack"],
   },
   {
     id: "office-hell",
     slug: "office-hell",
     title: "OFFICE HELL",
-    shortDescription: "Satirical interactive choices in the ultimate corporate nightmare.",
+    shortDescription: "Scelte interattive e satira nell’incubo aziendale definitivo.",
     description:
-      "You are a disposable middle-manager in a company that runs on caffeine, passive aggression and quarterly targets. Make choices. Suffer consequences. Climb the ladder or burn it down. A darkly comic interactive experience about modern work.",
+      "Sei un quadro sacrificabile in un’azienda alimentata da caffè, passivo-aggressività e obiettivi trimestrali. Fai le tue scelte, affrontane le conseguenze e prova a scalare la gerarchia o a darle fuoco. Una satira interattiva del lavoro moderno.",
     categories: ["black-humor", "no-morals"],
     ratings: ["humor", "dark"],
     access: "free",
     status: "prototype",
-    coverImage: "/covers/office-hell.jpg",
+    engine: "react",
+    saveFormatVersion: 1,
+    coverImage: "/covers/office-hell.svg",
     coverGradient: "from-slate-800 via-gray-700 to-zinc-600",
     featured: true,
-    popularity: 87,
-    releaseDate: "2026-02-01",
     tags: ["interactive", "satire", "choices"],
   },
   {
     id: "after-hours",
     slug: "after-hours",
     title: "AFTER HOURS",
-    shortDescription: "Adult visual novel. Late nights, bad decisions, interesting company.",
+    shortDescription: "Visual novel per adulti. Notti lunghe, pessime decisioni e incontri inattesi.",
     description:
-      "A mature visual novel about the things that happen after the office lights go out. Branching stories, adult characters and situations. Explicit content will be gated behind age verification in future versions.",
+      "Una visual novel dai temi maturi, ambientata quando le luci degli uffici si spengono. Storie a bivi, personaggi adulti e situazioni notturne. Gli eventuali contenuti espliciti resteranno disattivati fino alla verifica dell’età.",
     categories: ["after-dark"],
     ratings: ["suggestive", "dark"],
     access: "premium",
     status: "coming-soon",
-    coverImage: "/covers/after-hours.jpg",
+    engine: "react",
+    saveFormatVersion: 1,
+    coverImage: "/covers/after-hours.svg",
     coverGradient: "from-purple-900 via-indigo-900 to-slate-900",
-    popularity: 76,
-    releaseDate: "2026-04-01",
     tags: ["visual-novel", "adult", "story"],
   },
   {
     id: "chaos-driver",
     slug: "chaos-driver",
     title: "CHAOS DRIVER",
-    shortDescription: "Arcade driving at its most unhinged. Rules optional.",
+    shortDescription: "Guida arcade fuori controllo. Le regole sono facoltative.",
     description:
-      "Drive like the city is ending. Collect points, cause maximum chaos, avoid (or embrace) the consequences. Pure arcade driving with physics that make no sense and a soundtrack that punches you in the face.",
+      "Guida come se la città stesse per finire. Accumula punti, crea il massimo caos e affronta le conseguenze. Corse arcade, fisica imprevedibile e adrenalina pura.",
     categories: ["classic-arcade", "chaos", "violence"],
     ratings: ["violence", "humor"],
     access: "free",
     status: "prototype",
+    engine: "phaser",
+    saveFormatVersion: 1,
     coverImage: "/covers/chaos-driver.jpg",
     coverGradient: "from-cyan-800 via-blue-700 to-indigo-800",
     featured: true,
-    popularity: 91,
-    releaseDate: "2026-01-28",
     tags: ["driving", "arcade", "chaos"],
   },
   {
     id: "last-survivor",
     slug: "last-survivor",
     title: "LAST SURVIVOR",
-    shortDescription: "Retro survival. One life. Endless night. No second chances.",
+    shortDescription: "Survival rétro. Una vita, una notte infinita, nessuna seconda possibilità.",
     description:
-      "A brutal retro survival experience. Scavenge, craft, fight and try not to become just another body in the dark. Classic arcade tension meets modern survival systems.",
+      "Un survival rétro spietato. Cerca risorse, costruisci, combatti e cerca di non diventare un altro nome nell’oscurità. La tensione arcade incontra le meccaniche survival moderne.",
     categories: ["classic-arcade", "violence", "no-morals"],
     ratings: ["violence", "dark"],
     access: "free",
     status: "prototype",
-    coverImage: "/covers/last-survivor.jpg",
+    engine: "phaser",
+    saveFormatVersion: 1,
+    coverImage: "/covers/last-survivor.svg",
     coverGradient: "from-green-950 via-emerald-900 to-black",
-    popularity: 84,
-    releaseDate: "2026-03-10",
     tags: ["survival", "retro", "horror"],
   },
   {
     id: "dirty-business",
     slug: "dirty-business",
     title: "DIRTY BUSINESS",
-    shortDescription: "Run a morally bankrupt empire. Profit is the only score that matters.",
+    shortDescription: "Gestisci un impero senza scrupoli. Il profitto è l’unico punteggio che conta.",
     description:
-      "Build, expand and exploit in this ironic management strategy game. Hire the worst people, cut every corner and watch the money roll in. A satirical take on capitalism with zero redeeming qualities — and that's the point.",
+      "Costruisci, espandi e sfrutta in questo gestionale satirico. Assumi le persone peggiori, taglia ogni costo e guarda arrivare i profitti. Una parodia del capitalismo senza qualità da riscattare: è proprio questo il punto.",
     categories: ["black-humor", "no-morals", "chaos"],
     ratings: ["humor", "dark"],
     access: "premium",
     status: "coming-soon",
-    coverImage: "/covers/dirty-business.jpg",
+    engine: "react",
+    saveFormatVersion: 1,
+    coverImage: "/covers/dirty-business.svg",
     coverGradient: "from-amber-900 via-yellow-800 to-orange-700",
-    popularity: 72,
-    releaseDate: "2026-05-01",
     tags: ["strategy", "management", "satire"],
   },
 ];
@@ -140,7 +145,7 @@ export function getGameBySlug(slug: string): Game | undefined {
 }
 
 export function getFeaturedGames(): Game[] {
-  return games.filter((g) => g.featured).sort((a, b) => b.popularity - a.popularity);
+  return games.filter((g) => g.featured).sort((a, b) => (b.popularity ?? -1) - (a.popularity ?? -1));
 }
 
 export function getGamesByCategory(category: CategorySlug): Game[] {
@@ -148,11 +153,11 @@ export function getGamesByCategory(category: CategorySlug): Game[] {
 }
 
 export function getPopularGames(limit = 6): Game[] {
-  return [...games].sort((a, b) => b.popularity - a.popularity).slice(0, limit);
+  return [...games].sort((a, b) => (b.popularity ?? -1) - (a.popularity ?? -1)).slice(0, limit);
 }
 
 export function getNewestGames(limit = 6): Game[] {
   return [...games]
-    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
+    .sort((a, b) => new Date(b.releaseDate ?? 0).getTime() - new Date(a.releaseDate ?? 0).getTime())
     .slice(0, limit);
 }

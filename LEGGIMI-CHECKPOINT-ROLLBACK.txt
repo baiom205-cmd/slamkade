@@ -1,0 +1,31 @@
+SLAMKADE — BAD CITY V3: RIPRISTINO DEL CHECKPOINT DOPO GAME OVER
+
+File da sostituire:
+  src/games/modules/bad-city/Game.tsx
+
+Problema corretto:
+- Prima, quando il giocatore perdeva, endRun sovrascriveva checkpointWave e
+  checkpointScore con i valori raggiunti durante il tentativo fallito.
+- Di conseguenza RIPROVA ripartiva dal punteggio della sconfitta e ripetere
+  la stessa wave continuava ad accumulare punti.
+
+Comportamento corretto:
+- Il checkpoint viene aggiornato soltanto quando una wave inizia o viene
+  completata (con il bonus di completamento).
+- Se il giocatore perde, checkpointWave e checkpointScore restano invariati.
+- RIPROVA riparte dalla wave salvata e dal punteggio presente all'inizio
+  di quella wave.
+- bestScore e bestWave restano record storici separati e possono aggiornarsi
+  anche in base al tentativo appena fallito.
+- Il salvataggio cloud continua a usare la stessa tabella e lo stesso formato;
+  nessuna migration SQL è necessaria.
+
+Installazione:
+1. Ferma il server con CTRL+C.
+2. Estrai questo ZIP nella cartella principale slamkade-main.
+3. Conferma la sostituzione di src/games/modules/bad-city/Game.tsx.
+4. Riavvia con: npm run dev
+5. In BAD CITY usa RIPROVA dopo Game Over. Il punteggio deve tornare al
+   checkpoint precedente, non al punteggio raggiunto nel tentativo fallito.
+
+Non serve npm install. Non modificare .env.local e non rieseguire SQL.

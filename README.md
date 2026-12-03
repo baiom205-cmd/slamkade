@@ -4,39 +4,38 @@
 
 Portale arcade indipendente di videogiochi originali.
 
-## Fase 1 — Portale (completata)
+## Release: redesign visuale della Fase 1
 
-Questa release implementa la **Fase 1** del progetto:
+Questa versione mantiene la struttura e le pagine della Fase 1 e rinnova la homepage seguendo il concept visivo approvato:
 
-- Configurazione Next.js (App Router) + TypeScript + Tailwind CSS
-- Identità visiva SLAMKADE (logo testuale aggressivo, palette nero/rosso/giallo/arancione)
-- Homepage completa con hero, categorie, giochi popolari e novità
-- Catalogo giochi con filtri (categoria, free/premium, ordinamento)
-- Pagine dettaglio gioco (area Phaser predisposta)
-- Pagine categorie
-- Pagina Premium dimostrativa
-- Ricerca client-side
-- Layout responsive
-- Navigazione completa
-- Dati dimostrativi (6 giochi prototipo)
+- Banner illustrato SLAMKADE a tutta larghezza con logo integrato
+- Menu pulito, senza emoji e senza registrazione obbligatoria
+- Hero BAD CITY panoramico con titolo e pulsanti HTML navigabili
+- Sei categorie con artwork dedicato
+- Copertine dei giochi e schede aggiornate
+- Sezione progressi predisposta per la futura Fase 2
+- Layout responsive per desktop, tablet e smartphone
 
-**Non inclusi in questa fase** (come da specifica):
+## Funzionalità ancora escluse
 
 - Backend / Supabase
 - Autenticazione anonima / email
-- Salvataggi
+- Salvataggi locali e cloud
 - Giochi reali (Phaser)
-- Pagamenti
+- Pagamenti e abbonamenti
 
-## Avvio
+## Avvio su Windows 11
+
+Aprire il terminale nella cartella del progetto ed eseguire:
 
 ```bash
-cd slamkade
 npm install
 npm run dev
 ```
 
-Apri http://localhost:3000
+Aprire http://localhost:3000
+
+Per fermare il server: `CTRL + C` nel terminale.
 
 ## Stack
 
@@ -47,18 +46,18 @@ Apri http://localhost:3000
 
 ## Struttura
 
-```
+```text
+public/
+  logo/header-banner.jpg
+  covers/                    # copertine e illustrazione BAD CITY
+  categories/                # artwork delle sei categorie
 src/
   app/
-    page.tsx              → Homepage
-    games/
-      page.tsx            → Catalogo
-      [slug]/page.tsx     → Dettaglio gioco
-    categories/
-      page.tsx
-      [slug]/page.tsx
-    premium/page.tsx
-    search/page.tsx
+    page.tsx                 # Homepage
+    games/                   # Catalogo e pagine dettaglio
+    categories/              # Categorie
+    premium/page.tsx         # Pagina Premium dimostrativa
+    search/page.tsx          # Ricerca
   components/
     Header.tsx
     Footer.tsx
@@ -67,22 +66,22 @@ src/
     GameCard.tsx
     CategoryCard.tsx
   data/
-    games.ts              → Catalogo demo
+    games.ts                 # Catalogo demo
     categories.ts
 ```
 
-## Prossimi passi (Fase 2)
+## Fasi successive
 
 1. Collegamento Supabase
 2. Identità anonima automatica
-3. Collegamento email + OTP / magic link
-4. Migrazione progressi
-5. Salvataggi locali (IndexedDB) + cloud
-6. Nickname e profilo
-7. RLS e sicurezza
+3. Collegamento email con OTP / magic link
+4. Migrazione e salvataggio dei progressi
+5. Nickname e profilo
+6. RLS e sicurezza
+7. Primo gioco funzionante: BAD CITY
 
 ## Note
 
-- Tutti i giochi sono marcati come prototipo o coming soon.
-- Nessun contenuto protetto da copyright di terzi.
-- L'area di gioco è un placeholder pronto per l'integrazione Phaser.
+- I giochi sono prototipi o in arrivo e non sono ancora giocabili.
+- Gli asset grafici sono inclusi nella cartella `public`.
+- Non sono inclusi backend, pagamenti o servizi esterni.

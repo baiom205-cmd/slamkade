@@ -47,7 +47,7 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-sm text-muted">
               <li>
-                <Link href="/#profile" className="hover:text-white">
+                <Link href="/#progressi" className="hover:text-white">
                   Conserva i progressi
                 </Link>
               </li>

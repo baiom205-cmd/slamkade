@@ -26,13 +26,13 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
 
   if (sort === "newest") {
     filtered.sort(
-      (a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime()
+      (a, b) => new Date(b.releaseDate ?? 0).getTime() - new Date(a.releaseDate ?? 0).getTime()
     );
   } else if (sort === "title") {
     filtered.sort((a, b) => a.title.localeCompare(b.title));
   } else {
     // popular
-    filtered.sort((a, b) => b.popularity - a.popularity);
+    filtered.sort((a, b) => (b.popularity ?? -1) - (a.popularity ?? -1));
   }
 
   return (

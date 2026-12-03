@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { categories, getCategory } from "@/data/categories";
 import { getGamesByCategory } from "@/data/games";
@@ -30,8 +31,16 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         <span className="text-white">{category.name}</span>
       </nav>
 
-      <div className="mb-10 flex items-start gap-4">
-        <span className="text-5xl">{category.icon}</span>
+      <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="relative h-28 w-full overflow-hidden rounded-xl border border-red/40 sm:h-32 sm:w-64">
+          <Image
+            src={`/categories/${category.slug}.jpg`}
+            alt={`Illustrazione della categoria ${category.name}`}
+            fill
+            sizes="(max-width: 640px) 100vw, 256px"
+            className="object-cover"
+          />
+        </div>
         <div>
           <h1 className="text-3xl font-black uppercase tracking-wide text-white md:text-4xl">
             {category.name}

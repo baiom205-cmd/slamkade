@@ -1,75 +1,89 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+      <circle cx="10.8" cy="10.8" r="6.4" />
+      <path d="m16 16 4.2 4.2" />
+    </svg>
+  );
+}
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const links = [
+    { href: "/", label: "HOME", active: true },
+    { href: "/games", label: "GIOCHI" },
+    { href: "/categories", label: "CATEGORIE" },
+    { href: "/games?sort=popular", label: "PIÙ POPOLARI" },
+    { href: "/games?sort=newest", label: "NOVITÀ" },
+    { href: "/premium", label: "PREMIUM", premium: true },
+  ];
+
   return (
-    <header className="relative z-50 bg-black">
-      <div className="relative w-full overflow-hidden">
+    <header className="site-header relative z-50 bg-black">
+      <Link href="/" aria-label="SlamKade - homepage" className="masthead relative block w-full overflow-hidden">
         <Image
           src="/logo/header-banner.jpg"
-          alt="SLAMKADE"
-          width={1920}
-          height={360}
-          className="h-auto w-full object-cover object-center"
+          alt="SlamKade — Old school games. No ordinary rules."
+          width={2172}
+          height={545}
           priority
+          sizes="100vw"
+          className="masthead-image"
         />
-      </div>
+      </Link>
 
-      <div className="border-b border-zinc-800 bg-black">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 md:px-6">
-          <nav className="hidden items-center gap-1 lg:flex">
-            <Link href="/" className="flex items-center gap-1.5 rounded bg-red px-3 py-1.5 text-xs font-bold text-white">
-              <span>🏠</span> HOME
-            </Link>
-            <Link href="/games" className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold text-gray-300 hover:bg-white/5 hover:text-white">
-              <span>🎮</span> GIOCHI
-            </Link>
-            <Link href="/categories" className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold text-gray-300 hover:bg-white/5 hover:text-white">
-              <span>▦</span> CATEGORIE ▾
-            </Link>
-            <Link href="/games?sort=popular" className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold text-gray-300 hover:bg-white/5 hover:text-white">
-              <span>🔥</span> PIÙ POPOLARI
-            </Link>
-            <Link href="/games?sort=newest" className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold text-gray-300 hover:bg-white/5 hover:text-white">
-              <span>✦</span> NOVITÀ
-            </Link>
-            <Link href="/premium" className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold text-yellow-400 hover:text-yellow-300">
-              <span>👑</span> PREMIUM
-            </Link>
+      <div className="site-nav border-y border-red/50 bg-black">
+        <div className="nav-inner mx-auto flex max-w-[1510px] items-center justify-between px-4 md:px-6">
+          <nav className="hidden h-full items-center gap-1 lg:flex" aria-label="Navigazione principale">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`nav-link ${link.active ? "nav-link-active" : ""} ${link.premium ? "nav-link-premium" : ""}`}
+              >
+                {link.label}
+                {link.label === "CATEGORIE" && <span className="ml-1 text-[10px]">⌄</span>}
+              </Link>
+            ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/search" className="rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-gray-400 hover:border-red hover:text-white">
-              🔍
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <Link href="/search" aria-label="Cerca giochi" className="nav-icon-button">
+              <SearchIcon />
             </Link>
-            <Link href="/#profile" className="hidden sm:inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:border-yellow hover:text-yellow-400">
-              <span>👤</span> ACCEDI
-            </Link>
-            <Link href="/#profile" className="hidden sm:inline-flex rounded bg-red px-4 py-1.5 text-xs font-bold text-white hover:bg-red-600">
-              REGISTRATI
-            </Link>
-
-            <button onClick={() => setMobileOpen(!mobileOpen)} className="rounded border border-zinc-700 p-2 text-white lg:hidden" aria-label="Menu">
-              {mobileOpen ? "✕" : "☰"}
+            <Link href="/#progressi" className="progress-button">PROGRESSI</Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((value) => !value)}
+              className="mobile-menu-button lg:hidden"
+              aria-label={mobileOpen ? "Chiudi menu" : "Apri menu"}
+              aria-expanded={mobileOpen}
+            >
+              <span>{mobileOpen ? "×" : "☰"}</span>
             </button>
           </div>
         </div>
 
         {mobileOpen && (
-          <nav className="border-t border-zinc-800 bg-zinc-950 lg:hidden">
-            <div className="flex flex-col px-4 py-2 text-sm font-bold">
-              <Link href="/" onClick={() => setMobileOpen(false)} className="border-b border-zinc-800 py-3 text-red">HOME</Link>
-              <Link href="/games" onClick={() => setMobileOpen(false)} className="border-b border-zinc-800 py-3">GIOCHI</Link>
-              <Link href="/categories" onClick={() => setMobileOpen(false)} className="border-b border-zinc-800 py-3">CATEGORIE</Link>
-              <Link href="/games?sort=popular" onClick={() => setMobileOpen(false)} className="border-b border-zinc-800 py-3">PIÙ POPOLARI</Link>
-              <Link href="/games?sort=newest" onClick={() => setMobileOpen(false)} className="border-b border-zinc-800 py-3">NOVITÀ</Link>
-              <Link href="/premium" onClick={() => setMobileOpen(false)} className="py-3 text-yellow-400">PREMIUM</Link>
-            </div>
+          <nav className="mobile-nav lg:hidden" aria-label="Navigazione mobile">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className={link.premium ? "text-yellow-400" : ""}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <Link href="/#progressi" onClick={() => setMobileOpen(false)}>PROGRESSI</Link>
           </nav>
         )}
       </div>

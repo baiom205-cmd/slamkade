@@ -1,0 +1,1035 @@
+"use client";
+
+import * as Phaser from "phaser";
+import { useEffect, useRef, useState } from "react";
+import type { GameRuntimeProps } from "@/games/types";
+import type { GameProgressSnapshot, JsonObject } from "@/games/sdk/persistence";
+import { GAME_DEFEAT_TITLE } from "@/games/constants";
+
+type TouchState = {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  punch: boolean;
+  kick: boolean;
+  hook: boolean;
+};
+
+type EnemyKind = "thug" | "heavy" | "boss";
+type EnemyState = "approach" | "windup" | "recover" | "hit" | "defeated";
+type EnemySprite = Phaser.Physics.Arcade.Sprite & {
+  hp: number;
+  maxHp: number;
+  kind: EnemyKind;
+  nextAttackAt: number;
+  speed: number;
+  state: EnemyState;
+  stateUntil: number;
+  shadow: Phaser.GameObjects.Ellipse;
+  healthBar: Phaser.GameObjects.Graphics;
+  alert?: Phaser.GameObjects.Text;
+};
+
+type SaveData = {
+  bestScore: number;
+  bestWave: number;
+  checkpointWave: number;
+  checkpointScore: number;
+  totalKills: number;
+};
+
+const WIDTH = 960;
+const HEIGHT = 540;
+const WORLD_WIDTH = 2600;
+const GROUND_TOP = 446;
+const HERO_SCALE = 0.31;
+const HERO_BODY_WIDTH = 118;
+const HERO_BODY_HEIGHT = 340;
+
+const EMPTY_TOUCH: TouchState = { left: false, right: false, jump: false, punch: false, kick: false, hook: false };
+
+function numberOr(value: unknown, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function readSave(snapshot: GameProgressSnapshot | null): SaveData {
+  const data = snapshot?.data;
+  if (!data) return { bestScore: 0, bestWave: 1, checkpointWave: 1, checkpointScore: 0, totalKills: 0 };
+  return {
+    bestScore: Math.max(0, numberOr(data.bestScore, 0)),
+    bestWave: Math.max(1, numberOr(data.bestWave, 1)),
+    checkpointWave: Math.max(1, numberOr(data.checkpointWave, 1)),
+    // Older V1 saves already stored lastRunScore. Use it as a migration fallback
+    // so existing players keep their current score when resuming a checkpoint.
+    checkpointScore: Math.max(0, numberOr(data.checkpointScore, numberOr(data.lastRunScore, 0))),
+    totalKills: Math.max(0, numberOr(data.totalKills, 0)),
+  };
+}
+
+class BadCityScene extends Phaser.Scene {
+  private bridge: GameRuntimeProps["bridge"];
+  private touch: TouchState;
+  private reportSave: (message: string) => void;
+
+  private hero!: Phaser.Physics.Arcade.Sprite;
+  private heroShadow!: Phaser.GameObjects.Ellipse;
+  private enemies!: Phaser.Physics.Arcade.Group;
+  private ground!: Phaser.GameObjects.Rectangle;
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private hudGraphics!: Phaser.GameObjects.Graphics;
+  private scoreText!: Phaser.GameObjects.Text;
+  private waveText!: Phaser.GameObjects.Text;
+  private statusText!: Phaser.GameObjects.Text;
+  private bestText!: Phaser.GameObjects.Text;
+  private bossLabel!: Phaser.GameObjects.Text;
+  private bossBar!: Phaser.GameObjects.Graphics;
+  private comboText!: Phaser.GameObjects.Text;
+  private specialLabel!: Phaser.GameObjects.Text;
+
+  private started = false;
+  private ended = false;
+  private transitioning = false;
+  private score = 0;
+  private kills = 0;
+  private health = 100;
+  private wave = 1;
+  private bestScore = 0;
+  private bestWave = 1;
+  private checkpointWave = 1;
+  private checkpointScore = 0;
+  private totalKills = 0;
+  private remainingToSpawn = 0;
+  private nextSpawnAt = 0;
+  private bossPending = false;
+  private bossSpawned = false;
+  private playerInvulnerableUntil = 0;
+  private nextPlayerAttackAt = 0;
+  private attackLockedUntil = 0;
+  private comboCount = 0;
+  private comboExpiresAt = 0;
+  private specialCharge = 0;
+  private touchPrevious: TouchState = { ...EMPTY_TOUCH };
+
+  constructor(options: {
+    bridge: GameRuntimeProps["bridge"];
+    touch: TouchState;
+    initialSave: SaveData;
+    reportSave: (message: string) => void;
+  }) {
+    super({ key: "BadCityScene" });
+    this.bridge = options.bridge;
+    this.touch = options.touch;
+    this.reportSave = options.reportSave;
+    this.bestScore = options.initialSave.bestScore;
+    this.bestWave = options.initialSave.bestWave;
+    this.checkpointWave = options.initialSave.checkpointWave;
+    this.checkpointScore = options.initialSave.checkpointScore;
+    this.totalKills = options.initialSave.totalKills;
+  }
+
+  preload() {
+    const root = "/games/bad-city/";
+    ["idle", "walk-1", "walk-2", "walk-3", "guard", "punch", "hook", "kick"].forEach((frame) => {
+      this.load.image(`hero-${frame}`, `${root}hero-${frame}.png`);
+    });
+    ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+      this.load.image(`enemy-${frame}`, `${root}enemies/thug-${frame}.png`);
+    });
+  }
+
+  create() {
+    this.createWorld();
+    this.createStreetDetails();
+    this.createAnimations();
+
+    this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle");
+    this.hero.setScale(HERO_SCALE).setOrigin(0.5, 1);
+    this.hero.setCollideWorldBounds(true);
+    this.hero.setBounce(0);
+    this.hero.setDragX(900);
+    this.hero.body.setSize(HERO_BODY_WIDTH, HERO_BODY_HEIGHT);
+    this.hero.body.setOffset((444 - HERO_BODY_WIDTH) / 2, 444 - HERO_BODY_HEIGHT);
+    this.hero.setDepth(20);
+    this.hero.play("hero-idle");
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP - 3, 62, 15, 0x000000, 0.38).setDepth(7).setVisible(false);
+    this.hero.setVisible(false);
+    this.hero.body.enable = false;
+
+    this.enemies = this.physics.add.group({ runChildUpdate: false });
+    this.physics.add.collider(this.hero, this.ground);
+    this.physics.add.collider(this.enemies, this.ground);
+
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    this.keys = this.input.keyboard!.addKeys({
+      leftA: Phaser.Input.Keyboard.KeyCodes.A,
+      rightD: Phaser.Input.Keyboard.KeyCodes.D,
+      jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      punch: Phaser.Input.Keyboard.KeyCodes.J,
+      kick: Phaser.Input.Keyboard.KeyCodes.K,
+      hook: Phaser.Input.Keyboard.KeyCodes.L,
+    }) as Record<string, Phaser.Input.Keyboard.Key>;
+
+    this.createHud();
+    this.showMenu();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+  }
+
+  private createWorld() {
+    this.physics.world.setBounds(0, 0, WORLD_WIDTH, HEIGHT);
+    this.cameras.main.setBounds(0, 0, WORLD_WIDTH, HEIGHT);
+
+    this.add.rectangle(WORLD_WIDTH / 2, HEIGHT / 2, WORLD_WIDTH, HEIGHT, 0x170d12).setDepth(-20);
+    const skyline = this.add.graphics().setDepth(-15);
+    skyline.fillStyle(0x270f18, 1);
+    skyline.fillCircle(1940, 118, 72);
+    skyline.fillStyle(0x53101c, 0.65);
+    skyline.fillCircle(1940, 118, 58);
+    skyline.fillStyle(0x0b0b10, 1);
+    skyline.fillRect(0, 312, WORLD_WIDTH, 140);
+
+    const buildingPalette = [0x100f16, 0x17121a, 0x21121a, 0x15141d, 0x25141a];
+    let x = -20;
+    let index = 0;
+    while (x < WORLD_WIDTH + 30) {
+      const width = 115 + ((index * 37) % 95);
+      const height = 145 + ((index * 71) % 155);
+      const top = 342 - height;
+      skyline.fillStyle(buildingPalette[index % buildingPalette.length], 1);
+      skyline.fillRect(x, top, width, height + 112);
+      skyline.fillStyle(0x08090d, 1);
+      skyline.fillRect(x + 9, top + 12, width - 18, height + 100);
+      for (let wy = top + 22; wy < 430; wy += 28) {
+        for (let wx = x + 17; wx < x + width - 12; wx += 24) {
+          const lit = ((Math.floor(wx / 24) * 13 + Math.floor(wy / 28) * 7 + index) % 5) !== 0;
+          if (lit) {
+            skyline.fillStyle((index + Math.floor(wy / 28)) % 3 === 0 ? 0x9d2936 : 0xe59a43, 0.58);
+            skyline.fillRect(wx, wy, 8, 12);
+          }
+        }
+      }
+      x += width + 10;
+      index += 1;
+    }
+
+    // Neon shop signs and street lights.
+    const neon = this.add.graphics().setDepth(-10);
+    for (let sign = 0; sign < 8; sign += 1) {
+      const sx = 160 + sign * 318;
+      const color = sign % 2 === 0 ? 0xff2e55 : 0x16b8c5;
+      neon.lineStyle(3, color, 0.75);
+      neon.strokeRoundedRect(sx, 235 + (sign % 3) * 19, 66, 42, 4);
+      neon.fillStyle(color, 0.12);
+      neon.fillRoundedRect(sx, 235 + (sign % 3) * 19, 66, 42, 4);
+      neon.fillStyle(color, 0.85);
+      neon.fillRect(sx + 12, 250 + (sign % 3) * 19, 40, 4);
+      neon.fillRect(sx + 18, 261 + (sign % 3) * 19, 28, 3);
+    }
+
+    const street = this.add.graphics().setDepth(5);
+    street.fillStyle(0x171519, 1);
+    street.fillRect(0, GROUND_TOP, WORLD_WIDTH, HEIGHT - GROUND_TOP);
+    street.fillStyle(0x5d1b25, 1);
+    street.fillRect(0, GROUND_TOP, WORLD_WIDTH, 5);
+    street.lineStyle(2, 0x49343a, 0.65);
+    for (let lineX = 0; lineX < WORLD_WIDTH; lineX += 180) {
+      street.lineBetween(lineX, GROUND_TOP + 62, lineX + 80, GROUND_TOP + 62);
+    }
+    street.lineStyle(1, 0x30282b, 0.8);
+    street.lineBetween(0, GROUND_TOP + 83, WORLD_WIDTH, GROUND_TOP + 83);
+
+    // A few foreground props to give the street a beat-'em-up depth cue.
+    for (let prop = 0; prop < 9; prop += 1) {
+      const px = 250 + prop * 275;
+      const crate = this.add.graphics().setDepth(8);
+      crate.fillStyle(0x272126, 1).fillRoundedRect(px, GROUND_TOP - 38, 42, 38, 3);
+      crate.lineStyle(2, 0x6a3a40, 0.9).strokeRect(px + 4, GROUND_TOP - 34, 34, 30);
+      crate.lineBetween(px + 5, GROUND_TOP - 8, px + 37, GROUND_TOP - 34);
+    }
+
+    this.ground = this.add.rectangle(WORLD_WIDTH / 2, GROUND_TOP + 48, WORLD_WIDTH, 96, 0x000000, 0);
+    this.physics.add.existing(this.ground, true);
+  }
+
+  private createStreetDetails() {
+    // Layered street dressing: parked cars, lamps, burning barrels and puddle reflections.
+    const drawCar = (x: number, y: number, accent: number) => {
+      const glow = this.add.ellipse(x, y + 5, 210, 18, accent, 0.18).setDepth(5);
+      const car = this.add.container(x, y).setDepth(8);
+      const g = this.add.graphics();
+      g.fillStyle(0x08090e, 1).fillRoundedRect(-91, -43, 182, 44, 13);
+      g.fillStyle(0x24212a, 1).fillRoundedRect(-78, -64, 130, 37, 13);
+      g.fillStyle(0x111a24, 1).fillRoundedRect(-62, -57, 48, 26, 7);
+      g.fillStyle(0x111a24, 1).fillRoundedRect(-7, -57, 57, 26, 7);
+      g.lineStyle(3, accent, 0.9).strokeRoundedRect(-91, -43, 182, 44, 13);
+      g.fillStyle(0xffe6a1, 0.95).fillRoundedRect(76, -31, 12, 8, 3);
+      g.fillStyle(0xe32645, 0.95).fillRoundedRect(-88, -31, 10, 8, 3);
+      g.fillStyle(0x050508, 1).fillCircle(-54, 2, 17).fillCircle(57, 2, 17);
+      g.fillStyle(0x77727a, 1).fillCircle(-54, 2, 8).fillCircle(57, 2, 8);
+      car.add(g);
+      this.tweens.add({ targets: glow, alpha: { from: 0.13, to: 0.28 }, duration: 1500, yoyo: true, repeat: -1 });
+    };
+
+    const lamps = this.add.graphics().setDepth(-3);
+    [330, 1060, 1810, 2440].forEach((x, index) => {
+      lamps.lineStyle(7, 0x171820, 1).lineBetween(x, 115, x, GROUND_TOP - 6);
+      lamps.lineStyle(5, 0x171820, 1).lineBetween(x - 2, 120, x + 64, 120);
+      lamps.fillStyle(index % 2 === 0 ? 0xffc45b : 0x65c9e8, 0.88).fillRoundedRect(x + 43, 116, 22, 8, 3);
+      const light = this.add.ellipse(x + 54, 126, 118, 22, index % 2 === 0 ? 0xffb84b : 0x5ab8e8, 0.10).setDepth(-2);
+      this.tweens.add({ targets: light, alpha: { from: 0.06, to: 0.16 }, duration: 1800 + index * 190, yoyo: true, repeat: -1 });
+    });
+
+    drawCar(735, GROUND_TOP - 9, 0xd8274b);
+    drawCar(2050, GROUND_TOP - 8, 0x20b8c5);
+
+    [520, 1545, 2310].forEach((x, index) => {
+      const barrel = this.add.graphics().setDepth(9);
+      barrel.fillStyle(0x17151a, 1).fillRoundedRect(x - 16, GROUND_TOP - 56, 32, 54, 6);
+      barrel.lineStyle(2, 0x78404a, 1).strokeRoundedRect(x - 16, GROUND_TOP - 56, 32, 54, 6);
+      barrel.lineStyle(2, 0x4c343c, 1).lineBetween(x - 14, GROUND_TOP - 41, x + 14, GROUND_TOP - 41);
+      const flame = this.add.ellipse(x, GROUND_TOP - 62, 19, 34, 0xff592c, 0.82).setDepth(10);
+      const core = this.add.ellipse(x, GROUND_TOP - 58, 8, 20, 0xffd05a, 0.9).setDepth(11);
+      this.tweens.add({ targets: flame, scaleX: { from: 0.75, to: 1.18 }, scaleY: { from: 0.86, to: 1.18 }, alpha: { from: 0.7, to: 0.95 }, duration: 390 + index * 60, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: core, scaleY: { from: 0.8, to: 1.2 }, duration: 280 + index * 50, yoyo: true, repeat: -1 });
+    });
+
+    const puddles = this.add.graphics().setDepth(6);
+    [[190, 492, 115], [930, 500, 148], [1390, 486, 92], [2180, 497, 160]].forEach(([x, y, width], index) => {
+      puddles.fillStyle(index % 2 === 0 ? 0x9e2342 : 0x157b90, 0.16).fillEllipse(x, y, width, 11);
+      puddles.lineStyle(2, index % 2 === 0 ? 0xe83e5c : 0x36b8c5, 0.20).strokeEllipse(x, y, width, 11);
+    });
+
+    const posters = this.add.graphics().setDepth(-4);
+    [410, 1285, 2145].forEach((x, index) => {
+      posters.fillStyle(0x130e15, 0.95).fillRoundedRect(x, 258, 52, 72, 2);
+      posters.lineStyle(2, index % 2 === 0 ? 0xff3756 : 0x24b9c9, 0.9).strokeRoundedRect(x, 258, 52, 72, 2);
+      posters.fillStyle(index % 2 === 0 ? 0xb51d37 : 0x176b83, 0.75).fillRect(x + 8, 269, 36, 8);
+      posters.fillStyle(0xe5d6cd, 0.65).fillRect(x + 8, 284, 34, 3);
+      posters.fillRect(x + 8, 292, 26, 3);
+      posters.fillRect(x + 8, 300, 30, 3);
+    });
+  }
+
+  private createAnimations() {
+    this.anims.create({ key: "hero-idle", frames: [{ key: "hero-idle" }], frameRate: 1, repeat: -1 });
+    this.anims.create({ key: "hero-walk", frames: ["hero-walk-1", "hero-walk-2", "hero-walk-3", "hero-walk-2"].map((key) => ({ key })), frameRate: 9, repeat: -1 });
+    this.anims.create({ key: "hero-punch", frames: [{ key: "hero-punch" }], frameRate: 1, repeat: 0 });
+    this.anims.create({ key: "hero-hook", frames: [{ key: "hero-hook" }], frameRate: 1, repeat: 0 });
+    this.anims.create({ key: "hero-kick", frames: [{ key: "hero-kick" }], frameRate: 1, repeat: 0 });
+    this.anims.create({ key: "hero-guard", frames: [{ key: "hero-guard" }], frameRate: 1, repeat: -1 });
+    this.anims.create({ key: "enemy-idle", frames: [{ key: "enemy-idle" }], frameRate: 1, repeat: -1 });
+    this.anims.create({ key: "enemy-walk", frames: [{ key: "enemy-walk-1" }, { key: "enemy-walk-2" }], frameRate: 7, repeat: -1 });
+    this.anims.create({ key: "enemy-attack", frames: [{ key: "enemy-attack-1" }, { key: "enemy-attack-2" }], frameRate: 9, repeat: 0 });
+    this.anims.create({ key: "enemy-hit", frames: [{ key: "enemy-hit" }], frameRate: 1, repeat: 0 });
+    this.anims.create({ key: "enemy-fall", frames: [{ key: "enemy-knockback" }, { key: "enemy-defeated" }], frameRate: 4, repeat: 0 });
+  }
+
+  private createHud() {
+    this.hudGraphics = this.add.graphics().setScrollFactor(0).setDepth(1000);
+    this.scoreText = this.add.text(22, 16, "PUNTI 000000", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "17px", color: "#ffffff", stroke: "#090609", strokeThickness: 4,
+    }).setScrollFactor(0).setDepth(1001);
+    this.waveText = this.add.text(WIDTH / 2, 17, "WAVE 01", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "17px", color: "#ffd43b", stroke: "#090609", strokeThickness: 4,
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1001);
+    this.bestText = this.add.text(WIDTH - 22, 17, `RECORD ${this.bestScore.toString().padStart(6, "0")}`, {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "11px", color: "#d2c7ca", stroke: "#090609", strokeThickness: 3,
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(1001);
+    this.statusText = this.add.text(WIDTH - 22, HEIGHT - 18, "SALVATAGGIO IN ATTESA", {
+      fontFamily: "Arial, sans-serif", fontSize: "10px", color: "#c2b5b8", stroke: "#090609", strokeThickness: 3,
+    }).setOrigin(1, 1).setScrollFactor(0).setDepth(1001);
+    this.bossLabel = this.add.text(WIDTH / 2, HEIGHT - 58, "IL SINDACO", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "12px", color: "#ff5968", stroke: "#090609", strokeThickness: 4,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1002).setVisible(false);
+    this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(1002);
+    this.comboText = this.add.text(WIDTH / 2, 64, "", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "22px", color: "#ffd43b", stroke: "#17070b", strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1003).setVisible(false);
+    this.specialLabel = this.add.text(22, 67, "GANCIO SPECIALE  0%", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "9px", color: "#e8c8d0", stroke: "#090609", strokeThickness: 3,
+    }).setScrollFactor(0).setDepth(1001);
+    this.updateHud();
+  }
+
+  private updateHud() {
+    if (!this.hudGraphics) return;
+    this.scoreText?.setText(`PUNTI ${Math.max(0, this.score).toString().padStart(6, "0")}`);
+    this.waveText?.setText(`WAVE ${this.wave.toString().padStart(2, "0")}`);
+    this.bestText?.setText(`RECORD ${this.bestScore.toString().padStart(6, "0")}`);
+    this.hudGraphics.clear();
+    this.hudGraphics.fillStyle(0x170b10, 0.86).fillRoundedRect(18, 42, 236, 22, 4);
+    this.hudGraphics.lineStyle(1, 0x6f3a43, 0.9).strokeRoundedRect(18, 42, 236, 22, 4);
+    this.hudGraphics.fillStyle(0x6e1927, 1).fillRoundedRect(22, 47, 220, 12, 3);
+    this.hudGraphics.fillStyle(this.health > 35 ? 0x39c477 : 0xf04c54, 1).fillRoundedRect(22, 47, Math.max(0, 220 * (this.health / 100)), 12, 3);
+    this.hudGraphics.fillStyle(0x170b10, 0.82).fillRoundedRect(18, 87, 174, 13, 4);
+    this.hudGraphics.lineStyle(1, 0x6d4651, 0.85).strokeRoundedRect(18, 87, 174, 13, 4);
+    this.hudGraphics.fillStyle(0x8e2548, 1).fillRoundedRect(22, 91, Math.max(0, 166 * (this.specialCharge / 100)), 5, 2);
+    this.specialLabel?.setText(`GANCIO SPECIALE  ${Math.round(this.specialCharge)}%`);
+
+    const boss = this.enemies?.getChildren().find((child) => child.active && (child as EnemySprite).kind === "boss") as EnemySprite | undefined;
+    this.bossBar.clear();
+    this.bossLabel?.setVisible(Boolean(boss));
+    if (boss) {
+      this.bossBar.fillStyle(0x1b0c11, 0.9).fillRoundedRect(WIDTH / 2 - 190, HEIGHT - 43, 380, 13, 4);
+      this.bossBar.fillStyle(0xe21d39, 1).fillRoundedRect(WIDTH / 2 - 187, HEIGHT - 40, 374 * Math.max(0, boss.hp / boss.maxHp), 7, 3);
+    }
+  }
+
+  private onResize() {
+    // Phaser's FIT scale manager handles the canvas. HUD elements remain fixed to the game viewport.
+    this.updateHud();
+  }
+
+  private showMenu() {
+    this.started = false;
+    this.ended = false;
+    this.hero.setVisible(false);
+    this.heroShadow?.setVisible(false);
+    this.hero.body.enable = false;
+    this.cameras.main.stopFollow();
+    this.cameras.main.scrollX = 0;
+    this.cameras.main.scrollY = 0;
+    const overlay = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x030204, 0.76).setScrollFactor(0).setDepth(500);
+    const title = this.add.text(WIDTH / 2, 130, "BAD CITY", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "58px", color: "#ffffff", stroke: "#7d0f1f", strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(501);
+    const subtitle = this.add.text(WIDTH / 2, 181, "UNA CITTÀ FUORI CONTROLLO. SOPRAVVIVI ALLE STRADE.", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "12px", color: "#ffd43b", letterSpacing: 1,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(501);
+    const hints = this.add.text(WIDTH / 2, 225, "A / D O FRECCE  ·  SPAZIO SALTO  ·  J PUGNO  ·  K CALCIO  ·  L GANCIO SPECIALE", {
+      fontFamily: "Arial, sans-serif", fontSize: "12px", color: "#dfd4d7",
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(501);
+
+    const menuObjects: Phaser.GameObjects.GameObject[] = [overlay, title, subtitle, hints];
+    let menuUsed = false;
+    const startAt = (wave: number, resumeCheckpoint = false) => {
+      if (menuUsed) return;
+      menuUsed = true;
+      this.input.keyboard?.off("keydown-ENTER", onMenuEnter);
+      menuObjects.forEach((item) => item.destroy());
+      this.startRun(wave, resumeCheckpoint);
+    };
+    const onMenuEnter = () => startAt(
+      this.checkpointWave > 1 ? this.checkpointWave : 1,
+      this.checkpointWave > 1,
+    );
+    const makeButton = (y: number, label: string, action: () => void, primary = false) => {
+      const background = this.add.rectangle(WIDTH / 2, y, 250, 48, primary ? 0xe51830 : 0x211619)
+        .setStrokeStyle(2, primary ? 0xff4659 : 0x694047).setScrollFactor(0).setDepth(501).setInteractive({ useHandCursor: true });
+      const text = this.add.text(WIDTH / 2, y, label, {
+        fontFamily: "Arial Black, Arial, sans-serif", fontSize: "13px", color: primary ? "#ffffff" : "#ffe26a",
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(502);
+      background.on("pointerover", () => background.setFillStyle(primary ? 0xff293f : 0x382026));
+      background.on("pointerout", () => background.setFillStyle(primary ? 0xe51830 : 0x211619));
+      background.on("pointerdown", action);
+      menuObjects.push(background, text);
+    };
+
+    if (this.checkpointWave > 1) {
+      makeButton(300, `CONTINUA — WAVE ${this.checkpointWave}`, () => startAt(this.checkpointWave, true), true);
+      makeButton(365, "NUOVA PARTITA", () => startAt(1, false));
+    } else {
+      makeButton(320, "INIZIA BAD CITY", () => startAt(1), true);
+    }
+    this.input.keyboard?.once("keydown-ENTER", onMenuEnter);
+  }
+
+  private startRun(startWave: number, resumeCheckpoint = false) {
+    this.started = true;
+    this.ended = false;
+    this.transitioning = false;
+    // Continue restores the score stored at the last checkpoint. A new game starts at zero.
+    this.score = resumeCheckpoint ? this.checkpointScore : 0;
+    this.checkpointScore = this.score;
+    this.kills = 0;
+    this.health = 100;
+    this.wave = Math.max(1, startWave);
+    this.remainingToSpawn = 0;
+    this.nextSpawnAt = 0;
+    this.bossPending = false;
+    this.bossSpawned = false;
+    this.playerInvulnerableUntil = 0;
+    this.nextPlayerAttackAt = 0;
+    this.attackLockedUntil = 0;
+    this.comboCount = 0;
+    this.comboExpiresAt = 0;
+    this.specialCharge = 0;
+    this.comboText?.setVisible(false);
+    this.hero.setPosition(170, GROUND_TOP - 1).setVelocity(0, 0).setAlpha(1).setVisible(true);
+    this.heroShadow?.setPosition(170, GROUND_TOP - 3).setVisible(true);
+    this.hero.clearTint();
+    this.hero.body.enable = true;
+    this.hero.play("hero-idle", true);
+    this.enemies.getChildren().forEach((child) => {
+      const oldEnemy = child as EnemySprite;
+      oldEnemy.shadow?.destroy();
+      oldEnemy.healthBar?.destroy();
+      oldEnemy.alert?.destroy();
+    });
+    this.enemies.clear(true, true);
+    this.cameras.main.startFollow(this.hero, true, 0.08, 0.08);
+    this.reportSave("PARTITA IN CORSO");
+    this.beginWave(this.wave);
+  }
+
+  private beginWave(wave: number) {
+    this.wave = wave;
+    this.checkpointWave = wave;
+    this.checkpointScore = this.score;
+    this.bestWave = Math.max(this.bestWave, wave);
+    this.remainingToSpawn = Math.min(7, 2 + wave);
+    this.bossPending = wave % 3 === 0;
+    this.bossSpawned = false;
+    this.nextSpawnAt = this.time.now + 900;
+    this.transitioning = false;
+    this.updateHud();
+    void this.saveProgress("CHECKPOINT SALVATO");
+  }
+
+  private spawnEnemy(kind: EnemyKind) {
+    const playerX = this.hero.x;
+    const spawnOnLeft = playerX > WORLD_WIDTH - 420 || (playerX > 420 && Math.random() > 0.5);
+    const rawX = spawnOnLeft ? playerX - Phaser.Math.Between(310, 420) : playerX + Phaser.Math.Between(310, 420);
+    const spawnX = Phaser.Math.Clamp(rawX, 55, WORLD_WIDTH - 55);
+    const enemy = this.physics.add.sprite(spawnX, GROUND_TOP - 1, "enemy-idle") as EnemySprite;
+    const maxHp = kind === "boss" ? 22 + this.wave * 3 : kind === "heavy" ? 6 : 3;
+    enemy.kind = kind;
+    enemy.hp = maxHp;
+    enemy.maxHp = maxHp;
+    enemy.nextAttackAt = this.time.now + Phaser.Math.Between(850, 1350);
+    enemy.speed = kind === "boss" ? 66 : kind === "heavy" ? 82 : 108;
+    enemy.state = "approach";
+    enemy.stateUntil = 0;
+    enemy.setOrigin(0.5, 1);
+    const scale = kind === "boss" ? 0.46 : kind === "heavy" ? 0.36 : 0.29;
+    enemy.setScale(scale);
+    enemy.setCollideWorldBounds(true);
+    enemy.setDepth(18);
+    enemy.body.setSize(158, 318);
+    enemy.body.setOffset((438 - 158) / 2, 438 - 318);
+    enemy.setTint(kind === "boss" ? 0xd8a2ff : kind === "heavy" ? 0xc9a7a4 : 0xffffff);
+    enemy.play("enemy-walk");
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP - 3, kind === "boss" ? 88 : 58, 15, 0x000000, 0.44).setDepth(7);
+    enemy.healthBar = this.add.graphics().setDepth(42);
+    if (kind === "boss") {
+      const aura = this.add.ellipse(spawnX, GROUND_TOP - 68, 150, 210, 0xe21d39, 0.08).setDepth(16);
+      this.tweens.add({ targets: aura, alpha: { from: 0.04, to: 0.15 }, scaleX: { from: 0.9, to: 1.08 }, duration: 620, yoyo: true, repeat: -1 });
+      enemy.once(Phaser.GameObjects.Events.DESTROY, () => aura.destroy());
+    }
+    this.enemies.add(enemy);
+  }
+
+  private showCombatText(x: number, y: number, text: string, color = "#ffd43b", size = 17) {
+    const popup = this.add.text(x, y, text, {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: `${size}px`, color,
+      stroke: "#13070b", strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(80);
+    this.tweens.add({ targets: popup, y: y - 42, alpha: 0, scale: 1.18, duration: 620, ease: "Cubic.Out", onComplete: () => popup.destroy() });
+  }
+
+  private createImpact(x: number, y: number, color: number, strong = false) {
+    const burst = this.add.graphics().setDepth(52);
+    burst.lineStyle(strong ? 5 : 3, 0xffffff, 0.96);
+    const rays = strong ? 12 : 8;
+    const inner = strong ? 13 : 8;
+    const outer = strong ? 38 : 25;
+    for (let ray = 0; ray < rays; ray += 1) {
+      const angle = (Math.PI * 2 * ray) / rays;
+      burst.lineBetween(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner, x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
+    }
+    burst.lineStyle(strong ? 7 : 4, color, 0.95).strokeCircle(x, y, strong ? 18 : 12);
+    this.tweens.add({ targets: burst, alpha: 0, scale: strong ? 1.9 : 1.5, duration: strong ? 260 : 175, onComplete: () => burst.destroy() });
+  }
+
+  private registerCombo(time: number) {
+    if (time > this.comboExpiresAt) this.comboCount = 0;
+    this.comboCount += 1;
+    this.comboExpiresAt = time + 1650;
+    if (this.comboText) {
+      this.comboText.setText(this.comboCount > 1 ? `COMBO x${this.comboCount}` : "HIT!").setVisible(true).setScale(1.25);
+      this.tweens.killTweensOf(this.comboText);
+      this.tweens.add({ targets: this.comboText, scale: 1, duration: 130, ease: "Back.Out" });
+      this.time.delayedCall(1700, () => {
+        if (this.comboText && this.time.now >= this.comboExpiresAt) {
+          this.comboCount = 0;
+          this.comboText.setVisible(false);
+        }
+      });
+    }
+    this.specialCharge = Math.min(100, this.specialCharge + 13);
+  }
+
+  private attack(type: "punch" | "kick" | "hook", time: number) {
+    if (time < this.nextPlayerAttackAt || this.ended) return;
+    const special = type === "hook" && this.specialCharge >= 100;
+    const cooldown = special ? 720 : type === "punch" ? 330 : 560;
+    this.nextPlayerAttackAt = time + cooldown;
+    this.attackLockedUntil = time + (special ? 480 : type === "punch" ? 220 : 330);
+    this.hero.setVelocityX(0);
+    this.hero.play(type === "punch" ? "hero-punch" : type === "kick" ? "hero-kick" : "hero-hook", true);
+    const facing = this.hero.flipX ? -1 : 1;
+    const range = special ? 236 : type === "kick" ? 126 : type === "hook" ? 112 : 92;
+    const damage = special ? 6 : type === "kick" ? 3 : type === "hook" ? 2 : 1;
+    if (special) {
+      this.specialCharge = 0;
+      this.cameras.main.shake(210, 0.006);
+      this.showCombatText(this.hero.x + facing * 90, this.hero.y - 150, "GANCIO SPECIALE!", "#ffde58", 22);
+    }
+    const hitCenter = this.hero.x + facing * (range / 2 + 15);
+    const flash = this.add.ellipse(hitCenter, this.hero.y - 42, range, special ? 100 : type === "kick" ? 58 : 42, special ? 0xffd84a : type === "kick" ? 0xffc833 : 0xff354b, special ? 0.32 : 0.38)
+      .setStrokeStyle(special ? 5 : 3, special ? 0xffffff : type === "kick" ? 0xffe26b : 0xff6a78, 0.9).setDepth(30);
+    this.tweens.add({ targets: flash, alpha: 0, scaleX: 1.32, scaleY: special ? 1.6 : 1.2, duration: special ? 260 : 170, onComplete: () => flash.destroy() });
+
+    let hitCount = 0;
+    this.enemies.getChildren().forEach((child) => {
+      const enemy = child as EnemySprite;
+      if (!enemy.active || enemy.state === "defeated") return;
+      const dx = (enemy.x - this.hero.x) * facing;
+      const dy = Math.abs(enemy.y - this.hero.y);
+      if (dx > 10 && dx < range && dy < (special ? 120 : 92)) {
+        this.damageEnemy(enemy, damage);
+        hitCount += 1;
+      }
+    });
+    if (special && hitCount > 0) this.showCombatText(this.hero.x, this.hero.y - 190, `${hitCount} NEMICI COLPITI`, "#ffb44d", 13);
+  }
+
+  private damageEnemy(enemy: EnemySprite, amount: number) {
+    if (!enemy.active || enemy.state === "defeated") return;
+    enemy.hp -= amount;
+    enemy.state = "hit";
+    enemy.stateUntil = this.time.now + 245;
+    enemy.setTint(0xffffff);
+    enemy.play("enemy-hit", true);
+    const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
+    enemy.setVelocity(knockDirection * 175, -45);
+    this.registerCombo(this.time.now);
+    this.createImpact(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.62, enemy.kind === "boss" ? 0xff3858 : 0xffc54d, enemy.kind === "boss");
+    this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.72, amount >= 5 ? `-${amount} CRITICO` : `-${amount}`, amount >= 5 ? "#ffd45e" : "#ffffff", 13);
+    enemy.healthBar.clear();
+    if (enemy.hp > 0) {
+      this.cameras.main.shake(75, 0.0025);
+      return;
+    }
+
+    const boss = enemy.kind === "boss";
+    const basePoints = boss ? 900 : enemy.kind === "heavy" ? 220 : 120;
+    const comboBonus = Math.max(0, this.comboCount - 1) * 15;
+    const points = basePoints + comboBonus;
+    this.score += points;
+    this.kills += 1;
+    this.totalKills += 1;
+    this.bestScore = Math.max(this.bestScore, this.score);
+    this.specialCharge = Math.min(100, this.specialCharge + (boss ? 25 : 17));
+    enemy.state = "defeated";
+    enemy.body.enable = false;
+    enemy.setVelocity(knockDirection * (boss ? 95 : 135), boss ? -120 : -85);
+    enemy.play("enemy-fall", true);
+    enemy.shadow.setAlpha(0.18);
+    enemy.healthBar.destroy();
+    enemy.alert?.destroy();
+    this.tweens.add({
+      targets: enemy,
+      alpha: 0,
+      angle: knockDirection * 18,
+      scaleX: enemy.scaleX * 0.8,
+      duration: 430,
+      onComplete: () => {
+        enemy.shadow.destroy();
+        enemy.destroy();
+      },
+    });
+    this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.78, `+${points}`, "#ffe05c", 18);
+    this.updateHud();
+  }
+
+  private damagePlayer(amount: number, time: number) {
+    if (time < this.playerInvulnerableUntil || this.ended) return;
+    this.health = Math.max(0, this.health - amount);
+    this.playerInvulnerableUntil = time + 900;
+    this.hero.setTint(0xff6a70);
+    this.time.delayedCall(160, () => { if (this.hero.active) this.hero.clearTint(); });
+    this.createImpact(this.hero.x, this.hero.y - 76, 0xff3150, true);
+    this.showCombatText(this.hero.x, this.hero.y - 150, `-${amount} VITA`, "#ff7585", 15);
+    this.cameras.main.shake(145, 0.0045);
+    this.updateHud();
+    if (this.health <= 0) this.endRun();
+  }
+
+  private async saveProgress(statusMessage: string) {
+    this.reportSave("SALVATAGGIO IN CORSO…");
+    try {
+      const payload: JsonObject = {
+        bestScore: this.bestScore,
+        bestWave: this.bestWave,
+        checkpointWave: this.checkpointWave,
+        checkpointScore: this.checkpointScore,
+        totalKills: this.totalKills,
+        lastPlayedAt: new Date().toISOString(),
+        // Keep lastRunScore for backwards compatibility with existing V1 saves.
+        lastRunScore: this.score,
+        saveVersion: 3,
+      };
+      const result = await this.bridge.saveProgress(payload, 3);
+      this.reportSave(result.stored === "cloud" ? "SALVATO NEL CLOUD" : result.stored === "local" ? "SALVATO SUL DISPOSITIVO" : "SALVATAGGIO NON RIUSCITO");
+      if (result.warning) console.warn("BAD CITY save:", result.warning);
+      if (statusMessage && result.stored === "cloud") this.statusText?.setText(statusMessage);
+    } catch (cause) {
+      this.reportSave("SALVATAGGIO NON RIUSCITO");
+      console.warn("BAD CITY progress save failed:", cause);
+    }
+  }
+
+  private endRun() {
+    if (this.ended) return;
+    this.ended = true;
+    this.started = false;
+
+    // A failed attempt must never advance the checkpoint. The checkpoint is
+    // written only when a wave starts/completes, so retrying the same wave
+    // restores the score that was present before that wave began.
+    // Keep the historical record independent from the resumable checkpoint.
+    this.bestScore = Math.max(this.bestScore, this.score);
+    this.bestWave = Math.max(this.bestWave, this.wave);
+
+    this.hero.setVelocity(0, 0);
+    this.hero.body.enable = false;
+    this.enemies.getChildren().forEach((child) => (child as EnemySprite).setVelocity(0, 0));
+    void this.saveProgress("RECORD AGGIORNATO · CHECKPOINT CONSERVATO");
+    this.showGameOver();
+  }
+
+  private showGameOver() {
+    const overlay = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x070407, 0.82).setScrollFactor(0).setDepth(700);
+    const title = this.add.text(WIDTH / 2, 170, GAME_DEFEAT_TITLE, {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "54px", color: "#ff334d", stroke: "#19070c", strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(701);
+    const stats = this.add.text(WIDTH / 2, 235, `PUNTEGGIO  ${this.score.toString().padStart(6, "0")}     ·     WAVE ${this.wave.toString().padStart(2, "0")}\nELIMINAZIONI  ${this.kills}`, {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "15px", color: "#f4e8e9", align: "center", lineSpacing: 12,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(701);
+    const button = this.add.rectangle(WIDTH / 2, 330, 260, 50, 0xe51830).setStrokeStyle(2, 0xff6573)
+      .setInteractive({ useHandCursor: true }).setScrollFactor(0).setDepth(701);
+    const buttonText = this.add.text(WIDTH / 2, 330, "RIPROVA", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "15px", color: "#ffffff",
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(702);
+    let restarted = false;
+    const restart = () => {
+      if (restarted) return;
+      restarted = true;
+      this.input.keyboard?.off("keydown-ENTER", restart);
+      [overlay, title, stats, button, buttonText].forEach((item) => item.destroy());
+      this.startRun(this.checkpointWave, true);
+    };
+    button.on("pointerdown", restart);
+    this.input.keyboard?.once("keydown-ENTER", restart);
+  }
+
+  update(time: number, _delta: number) {
+    if (!this.started || this.ended) return;
+    if (this.transitioning) return;
+
+    const left = this.cursors.left.isDown || this.keys.leftA.isDown || this.touch.left;
+    const right = this.cursors.right.isDown || this.keys.rightD.isDown || this.touch.right;
+    const jumpPressed = Phaser.Input.Keyboard.JustDown(this.keys.jump) || (this.touch.jump && !this.touchPrevious.jump);
+    const punchPressed = Phaser.Input.Keyboard.JustDown(this.keys.punch) || (this.touch.punch && !this.touchPrevious.punch);
+    const kickPressed = Phaser.Input.Keyboard.JustDown(this.keys.kick) || (this.touch.kick && !this.touchPrevious.kick);
+    const hookPressed = Phaser.Input.Keyboard.JustDown(this.keys.hook) || (this.touch.hook && !this.touchPrevious.hook);
+    this.touchPrevious = { ...this.touch };
+
+    if (time >= this.attackLockedUntil) {
+      if (left !== right) {
+        const direction = left ? -1 : 1;
+        this.hero.setVelocityX(direction * 245);
+        this.hero.setFlipX(direction < 0);
+        if (this.hero.anims.currentAnim?.key !== "hero-walk") this.hero.play("hero-walk");
+      } else {
+        this.hero.setVelocityX(0);
+        if (this.hero.body.blocked.down && this.hero.anims.currentAnim?.key !== "hero-idle") this.hero.play("hero-idle");
+      }
+    }
+
+    if (jumpPressed && (this.hero.body.blocked.down || this.hero.body.touching.down) && time >= this.attackLockedUntil) {
+      this.hero.setVelocityY(-490);
+    }
+    if (punchPressed) this.attack("punch", time);
+    else if (kickPressed) this.attack("kick", time);
+    else if (hookPressed) this.attack("hook", time);
+
+    if (this.remainingToSpawn > 0 && time >= this.nextSpawnAt) {
+      const kind: EnemyKind = this.wave % 2 === 0 && this.remainingToSpawn === 1 ? "heavy" : "thug";
+      this.spawnEnemy(kind);
+      this.remainingToSpawn -= 1;
+      this.nextSpawnAt = time + 1450;
+    }
+
+    const activeEnemies = this.enemies.getChildren().filter((child) => child.active) as EnemySprite[];
+    activeEnemies.forEach((enemy) => {
+      if (this.ended || enemy.state === "defeated") return;
+      const dx = this.hero.x - enemy.x;
+      const distance = Math.abs(dx);
+      const verticalDistance = Math.abs(this.hero.y - enemy.y);
+      enemy.setFlipX(dx < 0);
+      enemy.setDepth(18 + enemy.y * 0.001);
+      enemy.shadow.setPosition(enemy.x, GROUND_TOP - 3);
+      enemy.healthBar.clear();
+      if (enemy.kind !== "thug" || enemy.hp < enemy.maxHp) {
+        const barWidth = enemy.kind === "boss" ? 76 : 48;
+        const barY = enemy.y - enemy.displayHeight * 0.86;
+        enemy.healthBar.fillStyle(0x160a0e, 0.88).fillRoundedRect(enemy.x - barWidth / 2, barY, barWidth, 7, 3);
+        enemy.healthBar.fillStyle(enemy.kind === "boss" ? 0xe52643 : 0xe58a3d, 1)
+          .fillRoundedRect(enemy.x - barWidth / 2 + 2, barY + 2, Math.max(0, (barWidth - 4) * (enemy.hp / enemy.maxHp)), 3, 2);
+      }
+
+      if (enemy.state === "hit") {
+        enemy.setVelocityX(Math.sign(enemy.x - this.hero.x) * 115);
+        if (time < enemy.stateUntil) return;
+        enemy.state = "approach";
+        enemy.setTint(enemy.kind === "boss" ? 0xd8a2ff : enemy.kind === "heavy" ? 0xc9a7a4 : 0xffffff);
+        enemy.play("enemy-idle", true);
+      }
+
+      if (enemy.state === "windup") {
+        enemy.setVelocityX(0);
+        if (enemy.alert) {
+          enemy.alert.setPosition(enemy.x, enemy.y - enemy.displayHeight - 8);
+          enemy.alert.setAlpha(0.55 + Math.abs(Math.sin(time / 65)) * 0.45);
+        }
+        if (time >= enemy.stateUntil) {
+          enemy.alert?.destroy();
+          enemy.alert = undefined;
+          enemy.state = "recover";
+          enemy.stateUntil = time + 460;
+          enemy.play("enemy-attack", true);
+          const attackRange = enemy.kind === "boss" ? 138 : enemy.kind === "heavy" ? 104 : 90;
+          if (distance < attackRange && verticalDistance < 86) {
+            this.damagePlayer(enemy.kind === "boss" ? 21 : enemy.kind === "heavy" ? 15 : 10, time);
+          } else {
+            this.showCombatText(enemy.x, enemy.y - enemy.displayHeight, "MANCATO!", "#d8aab0", 10);
+          }
+        }
+        return;
+      }
+
+      if (enemy.state === "recover") {
+        enemy.setVelocityX(0);
+        if (time < enemy.stateUntil) return;
+        enemy.state = "approach";
+        enemy.play("enemy-idle", true);
+      }
+
+      const stoppingDistance = enemy.kind === "boss" ? 124 : enemy.kind === "heavy" ? 94 : 82;
+      if (distance > stoppingDistance || verticalDistance > 78) {
+        enemy.state = "approach";
+        enemy.setVelocityX(Math.sign(dx) * enemy.speed);
+        if (enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
+      } else {
+        enemy.setVelocityX(0);
+        if (enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
+        if (time >= enemy.nextAttackAt) {
+          enemy.state = "windup";
+          enemy.stateUntil = time + (enemy.kind === "boss" ? 560 : 390);
+          enemy.nextAttackAt = time + (enemy.kind === "boss" ? 1850 : enemy.kind === "heavy" ? 2050 : 2250);
+          enemy.alert = this.add.text(enemy.x, enemy.y - enemy.displayHeight - 8, "!", {
+            fontFamily: "Arial Black, Arial, sans-serif", fontSize: enemy.kind === "boss" ? "30px" : "24px", color: "#ff3e58", stroke: "#15070a", strokeThickness: 5,
+          }).setOrigin(0.5, 1).setDepth(46);
+          this.showCombatText(enemy.x, enemy.y - enemy.displayHeight - 32, "ATTENZIONE", "#ff8b6a", 9);
+        }
+      }
+    });
+
+    if (this.ended) return;
+    if (this.remainingToSpawn <= 0 && activeEnemies.length === 0 && this.bossPending && !this.bossSpawned) {
+      this.bossSpawned = true;
+      this.spawnEnemy("boss");
+    } else if (this.remainingToSpawn <= 0 && activeEnemies.length === 0 && (!this.bossPending || this.bossSpawned)) {
+      this.completeWave(time);
+    }
+
+    if (this.hero.y > HEIGHT + 140) this.damagePlayer(100, time);
+    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP - 3).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.45, 1));
+    if (time > this.comboExpiresAt && this.comboCount > 0) {
+      this.comboCount = 0;
+      this.comboText?.setVisible(false);
+    }
+    this.updateHud();
+  }
+
+  private completeWave(time: number) {
+    if (this.transitioning) return;
+    this.transitioning = true;
+    this.bestWave = Math.max(this.bestWave, this.wave);
+    this.checkpointWave = this.wave + 1;
+    this.score += 250 * this.wave;
+    this.checkpointScore = this.score;
+    this.bestScore = Math.max(this.bestScore, this.score);
+    this.updateHud();
+    void this.saveProgress("WAVE COMPLETATA · PROGRESSI SALVATI");
+    const clear = this.add.text(WIDTH / 2, HEIGHT / 2, `WAVE ${this.wave} COMPLETATA  +${250 * this.wave}`, {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "24px", color: "#ffd43b", stroke: "#1a080c", strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1100);
+    this.time.delayedCall(1800, () => {
+      clear.destroy();
+      if (!this.ended) this.beginWave(this.wave + 1);
+    });
+  }
+
+  private onShutdown() {
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.touch.left = false;
+    this.touch.right = false;
+    this.touch.jump = false;
+    this.touch.punch = false;
+    this.touch.kick = false;
+    this.touch.hook = false;
+  }
+}
+
+export default function BadCityGame({ bridge }: GameRuntimeProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const touchRef = useRef<TouchState>({ ...EMPTY_TOUCH });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState("SALVATAGGIO IN ATTESA");
+
+  useEffect(() => {
+    let cancelled = false;
+    let game: Phaser.Game | null = null;
+
+    async function boot() {
+      setLoading(true);
+      setError(null);
+      let snapshot: GameProgressSnapshot | null = null;
+      try {
+        snapshot = await bridge.loadProgress();
+      } catch (cause) {
+        console.warn("BAD CITY: caricamento cloud non riuscito; avvio senza checkpoint.", cause);
+      }
+      if (cancelled || !hostRef.current) return;
+
+      try {
+        const saved = readSave(snapshot);
+        const scene = new BadCityScene({
+          bridge,
+          touch: touchRef.current,
+          initialSave: saved,
+          reportSave: setSaveMessage,
+        });
+        game = new Phaser.Game({
+          type: Phaser.AUTO,
+          parent: hostRef.current,
+          width: WIDTH,
+          height: HEIGHT,
+          backgroundColor: "#100b10",
+          transparent: false,
+          antialias: true,
+          roundPixels: true,
+          physics: {
+            default: "arcade",
+            arcade: { gravity: { x: 0, y: 1000 }, debug: false },
+          },
+          scale: {
+            mode: Phaser.Scale.FIT,
+            autoCenter: Phaser.Scale.CENTER_BOTH,
+            width: WIDTH,
+            height: HEIGHT,
+          },
+          input: { keyboard: true, activePointers: 4 },
+          scene: [scene],
+        });
+        if (!cancelled) setLoading(false);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Errore durante l'avvio di BAD CITY.");
+        setLoading(false);
+      }
+    }
+
+    void boot().catch((cause: unknown) => {
+      if (!cancelled) {
+        setError(cause instanceof Error ? cause.message : "Non è stato possibile avviare BAD CITY.");
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      game?.destroy(true);
+      touchRef.current = { ...EMPTY_TOUCH };
+    };
+  }, [bridge]);
+
+  function setTouch(name: keyof TouchState, pressed: boolean) {
+    touchRef.current[name] = pressed;
+  }
+
+  const controls: { key: keyof TouchState; label: string; className?: string }[] = [
+    { key: "left", label: "◀" },
+    { key: "right", label: "▶" },
+    { key: "jump", label: "SALTO", className: "touch-jump" },
+    { key: "punch", label: "PUGNO", className: "touch-punch" },
+    { key: "kick", label: "CALCIO", className: "touch-kick" },
+    { key: "hook", label: "SPECIALE", className: "touch-hook" },
+  ];
+
+  return (
+    <div className="relative h-full min-h-[260px] w-full overflow-hidden bg-[#0c080a]">
+      <div ref={hostRef} className="absolute inset-0 flex items-center justify-center [&>canvas]:max-h-full [&>canvas]:max-w-full" />
+      {loading && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0c080a] text-center">
+          <div>
+            <div className="text-xs font-black tracking-[0.2em] text-yellow-400">SLAMKADE ARCADE</div>
+            <p className="mt-2 text-sm text-zinc-300">Caricamento BAD CITY…</p>
+          </div>
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="absolute inset-0 z-40 flex items-center justify-center bg-[#0c080a] px-6 text-center">
+          <div>
+            <p className="font-black text-red-300">Non è stato possibile avviare BAD CITY.</p>
+            <p className="mt-2 text-xs text-zinc-400">{error}</p>
+          </div>
+        </div>
+      )}
+      <div className="absolute bottom-2 left-2 z-20 hidden rounded bg-black/70 px-2 py-1 text-[9px] font-bold tracking-wide text-zinc-300 md:block">
+        A / D o ← → MUOVI · SPAZIO SALTO · J PUGNO · K CALCIO · L SPECIALE (CARICA)
+      </div>
+      <div className="absolute bottom-2 right-2 z-20 rounded bg-black/70 px-2 py-1 text-[9px] font-bold text-emerald-300">
+        {saveMessage}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-9 z-20 flex items-end justify-between px-3 md:hidden">
+        <div className="pointer-events-auto flex gap-2">
+          {controls.slice(0, 2).map((control) => (
+            <button
+              key={control.key}
+              type="button"
+              aria-label={control.label}
+              onPointerDown={(event) => { event.preventDefault(); setTouch(control.key, true); }}
+              onPointerUp={() => setTouch(control.key, false)}
+              onPointerLeave={() => setTouch(control.key, false)}
+              onPointerCancel={() => setTouch(control.key, false)}
+              className="h-12 w-12 touch-none rounded-full border border-zinc-500/70 bg-black/65 text-lg font-black text-white active:border-yellow-400 active:bg-red-800/80"
+            >
+              {control.label}
+            </button>
+          ))}
+        </div>
+        <div className="pointer-events-auto flex gap-2">
+          {controls.slice(2).map((control) => (
+            <button
+              key={control.key}
+              type="button"
+              aria-label={control.label}
+              onPointerDown={(event) => { event.preventDefault(); setTouch(control.key, true); }}
+              onPointerUp={() => setTouch(control.key, false)}
+              onPointerLeave={() => setTouch(control.key, false)}
+              onPointerCancel={() => setTouch(control.key, false)}
+              className={`h-12 min-w-12 touch-none rounded-full border border-zinc-500/70 bg-black/70 px-2 text-[9px] font-black text-white active:border-yellow-400 active:bg-red-800/80 ${control.className ?? ""}`}
+            >
+              {control.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,21 @@
+SLAMKADE — BAD CITY: CORREZIONE CHECKPOINT PUNTEGGIO
+
+File da sostituire:
+  src/games/modules/bad-city/Game.tsx
+
+Cosa cambia:
+- Il pulsante CONTINUA riprende anche il punteggio salvato al checkpoint.
+- Il record storico (bestScore) resta separato dal punteggio della partita.
+- NUOVA PARTITA parte da zero, senza cancellare il record storico.
+- RIPROVA dopo Game Over riparte dal checkpoint e conserva il punteggio salvato.
+- Le vecchie partite V1 sono compatibili: in assenza di checkpointScore viene letto lastRunScore.
+- Il salvataggio include checkpointScore e usa format_version 2; la struttura SQL esistente non cambia.
+
+Installazione:
+1. Ferma il server con CTRL+C.
+2. Estrai questo ZIP nella cartella principale slamkade-main.
+3. Conferma la sostituzione del file Game.tsx.
+4. Riavvia con: npm run dev
+5. Apri /games/bad-city e scegli CONTINUA.
+
+Non serve npm install. Non modificare .env.local e non rieseguire SQL.

@@ -1,0 +1,9 @@
+SLAMKADE – FIX IMPORT PHASER
+
+1. Ferma il server Next.js con CTRL+C.
+2. Estrai questo ZIP nella cartella principale slamkade-main, mantenendo le sottocartelle.
+3. Conferma la sostituzione di src/games/modules/bad-city/Game.tsx.
+4. Riavvia con npm run dev. Non serve reinstallare le dipendenze.
+
+Modifica applicata: import Phaser from "phaser" -> import * as Phaser from "phaser".
+Non contiene .env.local e non modifica il design o altri file.

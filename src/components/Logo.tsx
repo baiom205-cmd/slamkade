@@ -3,9 +3,10 @@ import Link from "next/link";
 interface LogoProps {
   size?: "sm" | "md" | "lg";
   className?: string;
+  showSlogan?: boolean;
 }
 
-export default function Logo({ size = "md", className = "" }: LogoProps) {
+export default function Logo({ size = "md", className = "", showSlogan = false }: LogoProps) {
   const sizeClasses = {
     sm: "text-2xl md:text-3xl",
     md: "text-4xl md:text-5xl",
@@ -13,23 +14,9 @@ export default function Logo({ size = "md", className = "" }: LogoProps) {
   };
 
   return (
-    <Link href="/" className={`inline-block group ${className}`}>
-      <span
-        className={`
-          font-black uppercase tracking-tighter leading-none
-          bg-gradient-to-b from-yellow-300 via-orange-500 to-red-600
-          bg-clip-text text-transparent
-          drop-shadow-[0_2px_0_#3a0a0a]
-          [text-shadow:2px_2px_0_#1a0505,-1px_-1px_0_#ffcc00,0_0_20px_rgba(255,50,0,0.5)]
-          transition group-hover:scale-[1.03]
-          ${sizeClasses[size]}
-        `}
-        style={{
-          WebkitTextStroke: "1px rgba(0,0,0,0.4)",
-        }}
-      >
-        SLAMKADE
-      </span>
+    <Link href="/" className={`inline-flex flex-col items-start group ${className}`}>
+      <span className={`logo-text ${sizeClasses[size]}`}>SLAMKADE</span>
+      {showSlogan && <span className="mt-1 text-[9px] font-black uppercase tracking-[0.2em] text-yellow-400">Old school games. No ordinary rules.</span>}
     </Link>
   );
 }

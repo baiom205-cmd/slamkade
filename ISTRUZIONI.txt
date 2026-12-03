@@ -1,0 +1,16 @@
+SLAMKADE – BAD CITY – METRO BACKGROUND UPDATE
+
+Questa patch sostituisce esclusivamente lo sfondo della metropolitana.
+
+Percorso incluso:
+public/games/bad-city/backgrounds/district-underground.jpg
+
+Installazione:
+1. Ferma il server con CTRL+C.
+2. Estrai il contenuto dello ZIP nella cartella principale slamkade-main.
+3. Conferma la sostituzione del file quando richiesto.
+4. Riavvia con: npm run dev
+5. Apri BAD CITY dalla wave 7, oppure usa un salvataggio che riprende dalla wave 7-9.
+
+Non modifica Game.tsx, vita, personaggi, nemici, boss, SLAMMED!, punteggi, checkpoint,
+salvataggi o configurazione Supabase. Non contiene .env.local.
