@@ -1,23 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640">
-<defs><linearGradient id="armor" x2="1" y2="1"><stop stop-color="#515965"/><stop offset="1" stop-color="#171d27"/></linearGradient><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#d5a17a"/><stop offset="1" stop-color="#8d5144"/></linearGradient></defs>
-<ellipse cx="240" cy="610" rx="125" ry="16" fill="#000" opacity=".52"/>
-<g stroke="#090d13" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
-<path fill="#161c25" d="M163 411L140 565 188 589 226 472 251 585 321 587 302 420Z"/>
-<path fill="#292f39" d="M149 533L211 541 201 592 143 593 121 568Z"/><path fill="#292f39" d="M263 539L319 532 361 568 345 596 285 593Z"/>
-<path fill="#121821" d="M124 567L201 573 203 607 122 610Q100 601 124 567Z"/><path fill="#121821" d="M288 572L348 570 380 598 367 613 300 612Z"/>
-<path fill="url(#skin)" d="M157 185Q124 203 116 255L92 339Q91 366 122 370L154 343 190 251Z"/><path fill="url(#skin)" d="M310 184Q347 205 361 258L390 334Q392 365 361 371L328 343 289 249Z"/>
-<path fill="#1a2029" d="M86 328L145 344 134 394 79 375Z"/><path fill="#1a2029" d="M355 342L409 326 423 372 368 393Z"/>
-<path fill="url(#armor)" d="M144 175L187 145 236 167 280 145 332 181 322 347 284 377 242 354 196 379 158 349Z"/>
-<path fill="#e18a2e" d="M158 192L196 179 217 201 200 334 163 345Z"/><path fill="#e18a2e" d="M315 189L282 179 267 203 285 335 321 343Z"/>
-<path fill="#303a48" d="M191 198L241 218 288 194 291 326 242 351 188 327Z"/>
-<path fill="#121923" d="M180 217L237 239 298 214 288 271 239 290 188 268Z"/>
-<path fill="#4a5360" d="M194 294L240 308 286 292 281 332 242 350 197 332Z"/>
-<path fill="url(#skin)" d="M190 104Q195 56 242 52Q288 54 298 106L287 161 243 185 199 160Z"/>
-<path fill="#1a2029" d="M182 103Q183 44 242 39Q301 42 309 105L292 97 279 81 260 91 240 73 220 92 201 83Z"/>
-<path fill="#303a48" d="M174 95L306 96 294 145 184 145Z"/>
-<path fill="#e18a2e" d="M187 89L295 89 289 110 190 110Z"/>
-<path fill="#111923" d="M204 118L278 118 272 154 211 154Z"/>
-<path fill="#f4eee2" stroke-width="5" d="M211 128l17-4M257 124l17 4"/>
-<path fill="#171d27" d="M203 357L242 369 282 355 302 422 244 452 176 421Z"/>
-<path fill="#d2a04e" stroke-width="5" d="M218 380L263 380 260 400 218 400Z"/>
+<defs>
+ <linearGradient id="armor" x2="1" y2="1"><stop stop-color="#737e8c"/><stop offset=".42" stop-color="#333d4c"/><stop offset="1" stop-color="#111923"/></linearGradient>
+ <linearGradient id="plate" x2="0" y2="1"><stop stop-color="#f2b94f"/><stop offset=".5" stop-color="#b66a2d"/><stop offset="1" stop-color="#61351f"/></linearGradient>
+ <linearGradient id="visor" x2="0" y2="1"><stop stop-color="#5fe4df"/><stop offset=".45" stop-color="#167f92"/><stop offset="1" stop-color="#112e42"/></linearGradient>
+ <linearGradient id="fabric" x2="0" y2="1"><stop stop-color="#303a47"/><stop offset="1" stop-color="#111720"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="240" cy="615" rx="132" ry="16" fill="#000" opacity=".56" filter="url(#blur)"/>
+<g stroke="#080d14" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+ <!-- armored legs -->
+ <path fill="url(#fabric)" d="M158 402L224 412 213 526 188 566 125 567 142 492Z"/>
+ <path fill="url(#fabric)" d="M230 412L303 399 326 515 307 568 249 568 238 501Z"/>
+ <path fill="url(#armor)" stroke-width="8" d="M140 477L202 482 194 535 131 530Z"/>
+ <path fill="url(#armor)" stroke-width="8" d="M260 474L319 468 330 526 267 540Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M145 486L193 492 185 526 138 521Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M269 483L315 476 324 510 278 525Z"/>
+ <path fill="#151b24" d="M135 545L194 542 212 589Q209 612 175 615L105 610Q91 595 117 567Z"/>
+ <path fill="#151b24" d="M260 545L315 542 369 583Q379 604 347 616L271 614 242 587Z"/>
+ <path fill="none" stroke="#e0b969" stroke-width="7" d="M116 594L185 599M281 596L350 600"/>
+ <!-- left arm carrying reinforced shield -->
+ <path fill="url(#armor)" d="M151 174Q119 180 108 224L81 307Q75 343 107 357L144 343 181 249Z"/>
+ <path fill="url(#plate)" d="M90 300L151 312 139 367 78 352Z"/>
+ <path fill="url(#fabric)" d="M92 344L143 340 160 392 133 428 84 411 69 377Z"/>
+ <path fill="url(#armor)" d="M77 391L127 390 149 424 122 457 75 446 55 418Z"/>
+ <path fill="none" stroke="#f0c56f" stroke-width="6" d="M85 410L121 433M98 362L131 378"/>
+ <!-- right arm -->
+ <path fill="url(#armor)" d="M313 178Q350 185 368 228L398 307Q408 341 376 357L341 344 295 250Z"/>
+ <path fill="url(#plate)" d="M352 300L406 314 419 363 363 377 339 337Z"/>
+ <path fill="url(#fabric)" d="M359 344L402 347 415 398 386 432 346 414 329 377Z"/>
+ <path fill="url(#armor)" d="M372 399L415 399 435 431 408 460 370 445 350 423Z"/>
+ <path fill="none" stroke="#a8bac7" stroke-width="5" d="M371 419L411 437"/>
+ <!-- torso vest -->
+ <path fill="url(#armor)" d="M145 169L190 143 238 165 282 143 333 177 326 322 290 382 242 405 184 383 145 318Z"/>
+ <path fill="url(#fabric)" d="M182 187L239 207 296 184 305 332 244 368 172 334Z"/>
+ <path fill="#1d2732" stroke-width="7" d="M194 202L240 220 285 199 290 325 241 355 190 328Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M149 185L194 170 219 199 196 344 159 354Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M324 184L287 170 264 198 288 344 324 354Z"/>
+ <path fill="none" stroke="#f7d17c" stroke-width="6" d="M165 201L190 211 179 323M313 202L290 212 302 323"/>
+ <path fill="url(#armor)" stroke-width="6" d="M206 229L241 244 274 228 278 309 242 333 201 309Z"/>
+ <path fill="none" stroke="#8f9daa" stroke-width="5" d="M210 257L240 270 272 255M212 293L241 307 271 291"/>
+ <!-- reinforced chest emblem -->
+ <path fill="url(#plate)" stroke-width="5" d="M225 257L255 257 262 290 240 309 219 290Z"/>
+ <path fill="#27313c" stroke-width="3" d="M238 266L247 279 237 296 230 286Z"/>
+ <!-- belt -->
+ <path fill="#111820" d="M166 355L311 352 317 395 243 418 166 396Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M215 365L266 364 271 399 216 405Z"/>
+ <path fill="#28333e" stroke-width="4" d="M229 375L254 375 254 393 230 394Z"/>
+ <!-- helmet -->
+ <path fill="#1d2732" d="M169 126Q168 48 239 35Q316 42 316 130L299 164 178 163Z"/>
+ <path fill="url(#armor)" d="M183 115Q189 54 240 51Q293 54 302 116L284 148 196 148Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M178 104L302 104 307 131 176 131Z"/>
+ <path fill="url(#visor)" stroke-width="7" d="M188 132L292 132 280 179 240 194 200 179Z"/>
+ <path fill="none" stroke="#b7fbf0" stroke-width="5" d="M201 145L279 145M208 157L270 157"/>
+ <path fill="none" stroke="#f6d58b" stroke-width="5" d="M191 91L213 73 240 66 267 73 291 92"/>
+ <!-- collar and shoulder armor -->
+ <path fill="#202b37" d="M191 170L241 191 288 168 307 204 243 230 173 204Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M137 165L180 140 211 164 194 206 151 212 124 187Z"/>
+ <path fill="url(#plate)" stroke-width="6" d="M283 164L316 140 354 166 352 190 320 211 286 205Z"/>
+ <path fill="none" stroke="#fff0b3" stroke-width="5" d="M148 172L178 152 195 170M297 170L318 151 337 171"/>
+ <path fill="none" stroke="#9aa9b6" stroke-width="5" d="M180 217L201 333M301 215L282 331"/>
 </g></svg>
