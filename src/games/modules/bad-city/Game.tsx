@@ -827,6 +827,7 @@ class BadCityScene extends Phaser.Scene {
     this.time.delayedCall(150, () => {
       if (!enemy.active || enemy.state === "defeated") return;
       enemy.clearTint();
+      enemy.bossVisual?.clearTint();
     });
     enemy.setVelocity(knockDirection * 175, -45);
     this.registerCombo(this.time.now);
