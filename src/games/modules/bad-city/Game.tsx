@@ -152,8 +152,8 @@ class BadCityScene extends Phaser.Scene {
     });
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
       this.load.spritesheet(`enemy-${kind}`, `${root}enemies/enemy-${kind}.webp`, {
-        frameWidth: 350,
-        frameHeight: 350,
+        frameWidth: 250,
+        frameHeight: 250,
       });
     });
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
@@ -629,7 +629,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const frameScale = 438 / 350;
+    const frameScale = 438 / 250;
     const scale = boss ? 0.32 : kind === "heavy" ? 0.34 * frameScale : kind === "agile" ? 0.25 * frameScale : kind === "armored" ? 0.30 * frameScale : 0.29;
     enemy.setScale(scale);
     enemy.setCollideWorldBounds(true);
@@ -643,8 +643,8 @@ class BadCityScene extends Phaser.Scene {
       enemy.body.setOffset((438 - 158) / 2, 438 - 318);
       this.playEnemyAnimation(enemy, "walk", true);
     } else {
-      enemy.body.setSize(126, 254);
-      enemy.body.setOffset((350 - 126) / 2, 350 - 254);
+      enemy.body.setSize(90, 181);
+      enemy.body.setOffset((250 - 90) / 2, 250 - 181);
       this.playEnemyAnimation(enemy, "walk", true);
     }
     enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
