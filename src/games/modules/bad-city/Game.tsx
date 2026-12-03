@@ -77,7 +77,7 @@ class BadCityScene extends Phaser.Scene {
   private touch: TouchState;
   private reportSave: (message: string) => void;
 
-  private hero!: Phaser.Physics.Arcade.Sprite;
+  private hero!: Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body };
   private heroShadow!: Phaser.GameObjects.Ellipse;
   private enemies!: Phaser.Physics.Arcade.Group;
   private ground!: Phaser.GameObjects.Rectangle;
@@ -164,7 +164,7 @@ class BadCityScene extends Phaser.Scene {
     this.createDistrictScenery(1);
     this.createAnimations();
 
-    this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle");
+    this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle") as Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body };
     this.hero.setScale(HERO_SCALE).setOrigin(0.5, 1);
     this.hero.setCollideWorldBounds(true);
     this.hero.setBounce(0);
