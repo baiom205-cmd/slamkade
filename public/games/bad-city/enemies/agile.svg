@@ -1,20 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640">
-<defs><linearGradient id="hood" x2="1" y2="1"><stop stop-color="#34b5b3"/><stop offset="1" stop-color="#07545c"/></linearGradient><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#e6ad7d"/><stop offset="1" stop-color="#a45b48"/></linearGradient><linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#303945"/><stop offset="1" stop-color="#111820"/></linearGradient></defs>
-<ellipse cx="240" cy="610" rx="110" ry="14" fill="#000" opacity=".5"/>
-<g stroke="#0c1118" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
-<path fill="url(#cloth)" d="M170 396L139 540 174 579 222 558 245 468 265 563 312 583 344 543 299 393Z"/>
-<path fill="#202a34" d="M144 527L196 536 191 587 143 588 118 574Z"/><path fill="#202a34" d="M267 541L319 534 366 570 350 594 292 592Z"/>
-<path fill="#e3b94a" d="M131 570L194 571 194 600 129 600Q104 594 131 570Z"/><path fill="#e3b94a" d="M294 570L352 570 382 592 366 608 305 604Z"/>
-<path fill="url(#skin)" d="M158 184Q128 206 112 258L83 335Q79 361 108 369L143 346 188 249Z"/><path fill="url(#skin)" d="M304 182Q345 197 360 251L393 322Q401 352 369 367L337 345 289 244Z"/>
-<path fill="#b72c38" d="M92 330L145 344 129 387 81 369Z"/><path fill="#b72c38" d="M355 337L400 320 418 361 371 384Z"/>
-<path fill="url(#hood)" d="M154 172L185 147 232 165 260 150 310 178 328 315 290 378 236 394 171 363 143 300Z"/>
-<path fill="#e9e4d7" d="M194 204L241 226 284 198 299 334 241 365 179 335Z"/>
-<path fill="url(#hood)" d="M145 169Q144 82 235 62Q327 65 331 171L302 225 270 185 239 200 203 183 171 225Z"/>
-<path fill="#0b2830" d="M174 129Q199 92 238 92Q285 94 307 133L285 188 241 211 194 188Z"/>
-<path fill="url(#skin)" d="M195 144L238 163 280 143 269 195 240 215 210 194Z"/>
-<path fill="#10151c" stroke-width="7" d="M202 169L237 179 273 164 269 190 238 202 209 191Z"/>
-<path fill="#f2d6a0" stroke-width="5" d="M216 157l15-3M253 155l14-4"/>
-<path fill="none" stroke="#0b3e46" stroke-width="7" d="M174 220L201 265 188 347M302 216L281 269 292 344"/>
-<path fill="#1b242e" d="M181 366L239 386 293 363 309 419 242 449 167 417Z"/>
-<path fill="#d4aa42" stroke-width="5" d="M233 383l13 0 0 52-13 0z"/>
+<defs>
+ <linearGradient id="hood" x2="1" y2="1"><stop stop-color="#52d6d0"/><stop offset=".48" stop-color="#147f85"/><stop offset="1" stop-color="#073b48"/></linearGradient>
+ <linearGradient id="fabric" x2="0" y2="1"><stop stop-color="#394654"/><stop offset="1" stop-color="#111923"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f0bf91"/><stop offset="1" stop-color="#a55d4c"/></linearGradient>
+ <linearGradient id="sole" x2="0" y2="1"><stop stop-color="#eacb72"/><stop offset="1" stop-color="#98723d"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<ellipse cx="240" cy="615" rx="115" ry="14" fill="#000" opacity=".54" filter="url(#blur)"/>
+<g stroke="#090f17" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+ <!-- legs: runner stance -->
+ <path fill="url(#fabric)" d="M169 385L232 405 213 500 174 554 125 535 151 467Z"/>
+ <path fill="url(#fabric)" d="M245 397L306 382 330 484 307 551 265 565 241 493Z"/>
+ <path fill="#202c39" stroke-width="8" d="M142 512L188 526 176 566 119 554Z"/>
+ <path fill="#202c39" stroke-width="8" d="M273 516L322 499 348 537 322 571 270 562Z"/>
+ <path fill="#111923" d="M124 541L178 543 188 575 155 598 87 596Q76 580 102 558Z"/>
+ <path fill="#111923" d="M282 548L329 532 367 560 365 588 312 607 266 584Z"/>
+ <path fill="none" stroke="url(#sole)" stroke-width="9" d="M94 589L171 590M299 594L360 578"/>
+ <path fill="none" stroke="#51c5c6" stroke-width="6" d="M147 458L187 472M275 461L313 450"/>
+ <!-- left forearm swept back -->
+ <path fill="url(#skin)" d="M160 180Q125 194 107 235L77 301Q65 332 94 349L126 340 179 247Z"/>
+ <path fill="#a52d3b" d="M83 296L143 315 127 371 72 350Z"/>
+ <path fill="url(#fabric)" d="M97 338L137 342 145 386 112 421 76 402 67 371Z"/>
+ <path fill="#141922" d="M75 390L117 389 139 416 113 446 76 433 57 414Z"/>
+ <path fill="none" stroke="#50d0cc" stroke-width="6" d="M83 409L116 425"/>
+ <!-- right arm forward -->
+ <path fill="url(#skin)" d="M307 177Q347 188 361 226L396 288Q409 320 381 342L346 336 291 248Z"/>
+ <path fill="#a52d3b" d="M350 283L400 304 418 353 365 371 339 329Z"/>
+ <path fill="url(#fabric)" d="M358 337L398 342 411 389 383 426 344 411 332 374Z"/>
+ <path fill="#171c25" d="M369 394L407 398 425 426 403 453 368 441 349 420Z"/>
+ <path fill="none" stroke="#50d0cc" stroke-width="6" d="M371 414L405 428"/>
+ <!-- hoodie torso leaning forward -->
+ <path fill="url(#hood)" d="M154 164L194 143 237 165 278 143 322 178 328 302 294 372 239 400 177 372 143 300Z"/>
+ <path fill="#e9e9dc" d="M198 194L240 214 282 190 295 332 242 367 183 333Z"/>
+ <path fill="url(#fabric)" stroke-width="7" d="M182 207L213 222 240 235 270 219 299 207 304 323 242 357 177 324Z"/>
+ <path fill="none" stroke="#58d2ce" stroke-width="7" d="M181 213L205 252 192 329M299 212L277 250 290 327"/>
+ <path fill="none" stroke="#bce9dc" stroke-width="5" d="M214 232L239 245 265 231"/>
+ <path fill="#d8b15a" stroke-width="5" d="M224 349L256 347 258 370 224 377Z"/>
+ <!-- hood and face -->
+ <path fill="url(#hood)" d="M145 169Q144 73 237 53Q331 62 335 171L305 234 270 192 239 207 203 192 171 232Z"/>
+ <path fill="#073b48" d="M175 126Q196 91 239 88Q286 91 308 132L289 192 240 215 190 190Z"/>
+ <path fill="url(#skin)" d="M197 138L239 157 281 137 272 190 240 211 207 190Z"/>
+ <path fill="#111923" d="M193 158L239 174 286 157 280 190 240 209 200 191Z"/>
+ <path fill="#090f17" stroke-width="5" d="M199 170L239 182 280 168 273 191 240 205 207 192Z"/>
+ <path fill="none" stroke="#d9f4e8" stroke-width="5" d="M213 151L229 148M253 148L270 151"/>
+ <path fill="none" stroke="#9be5df" stroke-width="7" d="M171 128Q187 91 237 75Q292 83 309 129"/>
+ <!-- shoulder scarf and straps -->
+ <path fill="#a52d3b" stroke-width="6" d="M153 169L180 151 202 182 178 218 146 202Z"/>
+ <path fill="#a52d3b" stroke-width="6" d="M304 166L330 180 319 217 287 203Z"/>
+ <path fill="none" stroke="#f1c26d" stroke-width="5" d="M178 225L195 346M301 222L282 344"/>
+ <path fill="#1b2530" stroke-width="5" d="M174 359L240 382 302 356 313 411 245 441 164 414Z"/>
+ <path fill="#e0bd69" stroke-width="5" d="M226 385L252 389 249 405 225 402Z"/>
+ <!-- knee patches and small gear -->
+ <path fill="#a52d3b" stroke-width="5" d="M139 492L181 502 171 530 132 524Z"/>
+ <path fill="#a52d3b" stroke-width="5" d="M279 486L321 478 330 507 290 520Z"/>
+ <path fill="none" stroke="#52d6d0" stroke-width="5" d="M144 507L169 513M294 499L319 494"/>
 </g></svg>
