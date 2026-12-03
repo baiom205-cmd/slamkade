@@ -590,7 +590,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const scale = boss ? 0.32 : kind === "heavy" ? 0.27 : kind === "agile" ? 0.255 : kind === "armored" ? 0.27 : 0.29;
+    const scale = boss ? 0.32 : kind === "heavy" ? 0.26 : kind === "agile" ? 0.235 : kind === "armored" ? 0.245 : 0.29;
     enemy.setScale(scale);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
