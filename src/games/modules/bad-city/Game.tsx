@@ -151,9 +151,8 @@ class BadCityScene extends Phaser.Scene {
       this.load.image(`enemy-${frame}`, `${root}enemies/thug-${frame}.png`);
     });
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
-      this.load.spritesheet(`enemy-${kind}`, `${root}enemies/enemy-${kind}.webp`, {
-        frameWidth: 160,
-        frameHeight: 160,
+      ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+        this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}/${kind}-${frame}.png`);
       });
     });
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
@@ -390,24 +389,23 @@ class BadCityScene extends Phaser.Scene {
     this.anims.create({ key: "enemy-fall", frames: [{ key: "enemy-knockback" }, { key: "enemy-defeated" }], frameRate: 4, repeat: 0 });
 
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
-      const texture = `enemy-${kind}`;
-      this.anims.create({ key: `enemy-${kind}-idle`, frames: this.anims.generateFrameNumbers(texture, { frames: [0] }), frameRate: 1, repeat: -1 });
+      this.anims.create({ key: `enemy-${kind}-idle`, frames: [{ key: `enemy-${kind}-idle` }], frameRate: 1, repeat: -1 });
       this.anims.create({
         key: `enemy-${kind}-walk`,
-        frames: this.anims.generateFrameNumbers(texture, { frames: [1, 2] }),
+        frames: [{ key: `enemy-${kind}-walk-1` }, { key: `enemy-${kind}-walk-2` }],
         frameRate: kind === "agile" ? 11 : kind === "heavy" ? 6 : 7,
         repeat: -1,
       });
       this.anims.create({
         key: `enemy-${kind}-attack`,
-        frames: this.anims.generateFrameNumbers(texture, { frames: [3, 4] }),
+        frames: [{ key: `enemy-${kind}-attack-1` }, { key: `enemy-${kind}-attack-2` }],
         frameRate: kind === "agile" ? 13 : kind === "heavy" ? 6 : 8,
         repeat: 0,
       });
-      this.anims.create({ key: `enemy-${kind}-hit`, frames: this.anims.generateFrameNumbers(texture, { frames: [5] }), frameRate: 1, repeat: 0 });
+      this.anims.create({ key: `enemy-${kind}-hit`, frames: [{ key: `enemy-${kind}-hit` }], frameRate: 1, repeat: 0 });
       this.anims.create({
         key: `enemy-${kind}-fall`,
-        frames: this.anims.generateFrameNumbers(texture, { frames: [6, 7] }),
+        frames: [{ key: `enemy-${kind}-knockback` }, { key: `enemy-${kind}-defeated` }],
         frameRate: 4,
         repeat: 0,
       });
@@ -611,10 +609,8 @@ class BadCityScene extends Phaser.Scene {
     const rawX = spawnOnLeft ? playerX - Phaser.Math.Between(310, 420) : playerX + Phaser.Math.Between(310, 420);
     const spawnX = Phaser.Math.Clamp(rawX, 55, WORLD_WIDTH - 55);
     const boss = kind === "boss";
-    const texture = boss ? "boss-sindaco" : kind === "thug" ? "enemy-idle" : `enemy-${kind}`;
-    const enemy = (boss || kind === "thug"
-      ? this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture)
-      : this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture, 0)) as EnemySprite;
+    const texture = boss ? "boss-sindaco" : kind === "thug" ? "enemy-idle" : `enemy-${kind}-idle`;
+    const enemy = this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture) as EnemySprite;
     const maxHp = boss ? 54 + this.wave * 5 : kind === "heavy" ? 8 + Math.floor(this.wave / 4) : kind === "armored" ? 6 + Math.floor(this.wave / 5) : 3 + Math.floor(this.wave / 6);
     enemy.kind = kind;
     enemy.hp = maxHp;
@@ -629,8 +625,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const frameScale = 438 / 160;
-    const scale = boss ? 0.32 : kind === "heavy" ? 0.34 * frameScale : kind === "agile" ? 0.25 * frameScale : kind === "armored" ? 0.30 * frameScale : 0.29;
+    const scale = boss ? 0.32 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
     enemy.setScale(scale);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
@@ -643,8 +638,8 @@ class BadCityScene extends Phaser.Scene {
       enemy.body.setOffset((438 - 158) / 2, 438 - 318);
       this.playEnemyAnimation(enemy, "walk", true);
     } else {
-      enemy.body.setSize(58, 116);
-      enemy.body.setOffset((160 - 58) / 2, 160 - 116);
+      enemy.body.setSize(158, 318);
+      enemy.body.setOffset((438 - 158) / 2, 438 - 318);
       this.playEnemyAnimation(enemy, "walk", true);
     }
     enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
