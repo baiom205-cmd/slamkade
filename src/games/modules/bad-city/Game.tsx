@@ -852,6 +852,11 @@ class BadCityScene extends Phaser.Scene {
     enemy.setVelocity(knockDirection * (boss ? 120 : 135), boss ? -145 : -85);
     if (boss) {
       enemy.setTint(0xffddd2);
+      enemy.bossMotion?.stop();
+      if (enemy.bossVisual) {
+        this.tweens.killTweensOf(enemy.bossVisual);
+        enemy.bossVisual.setTint(0xffddd2);
+      }
       this.cameras.main.shake(520, 0.012);
       this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.86, "IL SINDACO È CADUTO!", "#ffe05c", 22);
     } else {
@@ -860,17 +865,36 @@ class BadCityScene extends Phaser.Scene {
     enemy.shadow.setAlpha(0.18);
     enemy.healthBar.destroy();
     this.clearEnemyAlert(enemy);
-    this.tweens.add({
-      targets: enemy,
-      alpha: 0,
-      angle: knockDirection * 18,
-      scaleX: enemy.scaleX * 0.8,
-      duration: 430,
-      onComplete: () => {
-        enemy.shadow.destroy();
-        enemy.destroy();
-      },
-    });
+    if (boss && enemy.bossVisual) {
+      const visual = enemy.bossVisual;
+      const baseScale = enemy.bossBaseScale ?? 0.32;
+      this.tweens.add({
+        targets: visual,
+        alpha: 0,
+        angle: knockDirection * 22,
+        scaleX: baseScale * 0.78,
+        scaleY: baseScale * 0.9,
+        y: enemy.y + 8,
+        duration: 480,
+        ease: "Quad.easeIn",
+        onComplete: () => {
+          enemy.shadow.destroy();
+          enemy.destroy();
+        },
+      });
+    } else {
+      this.tweens.add({
+        targets: enemy,
+        alpha: 0,
+        angle: knockDirection * 18,
+        scaleX: enemy.scaleX * 0.8,
+        duration: 430,
+        onComplete: () => {
+          enemy.shadow.destroy();
+          enemy.destroy();
+        },
+      });
+    }
     this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.78, `+${points}`, "#ffe05c", 18);
     this.updateHud();
   }
@@ -1053,7 +1077,11 @@ class BadCityScene extends Phaser.Scene {
         const baseScale = enemy.bossBaseScale ?? 0.32;
         const walking = distance > 142 || verticalDistance > 78;
         const phase = (time + enemy.motionOffset) / (enemy.phaseTwo ? 92 : 142);
-        if (walking && !enemy.bossMotion?.isPlaying()) {
+        if (walking) {
+          if (enemy.bossMotion?.isPlaying()) {
+            enemy.bossMotion.stop();
+            this.tweens.killTweensOf(enemy.bossVisual);
+          }
           const stride = Math.sin(phase);
           enemy.bossVisual.y = enemy.y - Math.abs(stride) * (enemy.phaseTwo ? 10 : 7);
           enemy.bossVisual.setAngle((dx < 0 ? 1 : -1) * (6 + stride * 3));
@@ -1061,14 +1089,8 @@ class BadCityScene extends Phaser.Scene {
             baseScale * (1 + Math.max(0, stride) * 0.035),
             baseScale * (1 - Math.max(0, stride) * 0.03),
           );
-        } else if (!walking && !enemy.bossMotion?.isPlaying()) {
-          const breath = Math.sin(phase * 0.52);
-          enemy.bossVisual.y = enemy.y - 2 - (breath + 1) * (enemy.phaseTwo ? 3.5 : 2);
-          enemy.bossVisual.setAngle(Math.sin(phase * 0.38) * (enemy.phaseTwo ? 3.5 : 2));
-          enemy.bossVisual.setScale(
-            baseScale * (1 + breath * 0.014),
-            baseScale * (1 - breath * 0.02),
-          );
+        } else if (!enemy.bossMotion?.isPlaying()) {
+          this.startBossIdleMotion(enemy);
         }
       }
 
@@ -1099,7 +1121,20 @@ class BadCityScene extends Phaser.Scene {
           enemy.setVelocityX(0);
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
-          if (enemy.kind !== "boss") this.playEnemyAnimation(enemy, "idle", true);
+          if (enemy.kind === "boss" && enemy.bossVisual) {
+            enemy.bossMotion?.stop();
+            this.tweens.killTweensOf(enemy.bossVisual);
+            const baseScale = enemy.bossBaseScale ?? 0.32;
+            this.tweens.add({
+              targets: enemy.bossVisual,
+              angle: 0,
+              scaleX: baseScale,
+              scaleY: baseScale,
+              y: enemy.y,
+              duration: 210,
+              ease: "Back.easeOut",
+            });
+          } else if (enemy.kind !== "boss") this.playEnemyAnimation(enemy, "idle", true);
         }
         return;
       }
