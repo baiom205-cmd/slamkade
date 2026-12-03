@@ -24,6 +24,7 @@ type EnemySprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.
   nextAttackAt: number;
   speed: number;
   motionOffset: number;
+  variantTint: number;
   state: EnemyState;
   stateUntil: number;
   shadow: Phaser.GameObjects.Ellipse;
@@ -574,7 +575,7 @@ class BadCityScene extends Phaser.Scene {
     const rawX = spawnOnLeft ? playerX - Phaser.Math.Between(310, 420) : playerX + Phaser.Math.Between(310, 420);
     const spawnX = Phaser.Math.Clamp(rawX, 55, WORLD_WIDTH - 55);
     const boss = kind === "boss";
-    const texture = boss ? "boss-sindaco" : kind === "heavy" ? "enemy-heavy" : kind === "agile" ? "enemy-agile" : kind === "armored" ? "enemy-armored" : "enemy-idle";
+    const texture = boss ? "boss-sindaco" : "enemy-idle";
     const enemy = this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture) as EnemySprite;
     const maxHp = boss ? 54 + this.wave * 5 : kind === "heavy" ? 8 + Math.floor(this.wave / 4) : kind === "armored" ? 6 + Math.floor(this.wave / 5) : 3 + Math.floor(this.wave / 6);
     enemy.kind = kind;
@@ -583,6 +584,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.nextAttackAt = this.time.now + (boss ? 1650 : Phaser.Math.Between(850, 1350));
     enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 76 + Math.min(18, this.wave) : kind === "armored" ? 91 + Math.min(18, this.wave) : kind === "agile" ? 148 + Math.min(32, this.wave * 1.4) : 108 + Math.min(28, this.wave * 1.2);
     enemy.motionOffset = Phaser.Math.Between(0, 1000);
+    enemy.variantTint = kind === "heavy" ? 0xffc5a6 : kind === "agile" ? 0xb4e3e1 : kind === "armored" ? 0xb8c9de : 0xffffff;
     enemy.state = "approach";
     enemy.stateUntil = 0;
     enemy.attackStyle = "strike";
@@ -598,13 +600,11 @@ class BadCityScene extends Phaser.Scene {
       enemy.body.setSize(300, 455);
       enemy.body.setOffset((616 - 300) / 2, 700 - 455);
       enemy.clearTint();
-    } else if (kind === "thug") {
+    } else {
       enemy.body.setSize(158, 318);
       enemy.body.setOffset((438 - 158) / 2, 438 - 318);
-      enemy.play("enemy-walk");
-    } else {
-      enemy.body.setSize(kind === "heavy" ? 220 : 178, 430);
-      enemy.body.setOffset((480 - (kind === "heavy" ? 220 : 178)) / 2, 640 - 430);
+      enemy.setTint(enemy.variantTint);
+      enemy.play("enemy-walk", true);
     }
     enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
@@ -737,9 +737,9 @@ class BadCityScene extends Phaser.Scene {
     enemy.stateUntil = this.time.now + 245;
     enemy.setTint(enemy.kind === "boss" ? 0xffe6dc : 0xffffff);
     const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
-    if (enemy.kind === "thug") enemy.play("enemy-hit", true);
-    else this.tweens.add({ targets: enemy, x: enemy.x + knockDirection * 15, angle: enemy.kind === "boss" ? -knockDirection * 5 : knockDirection * 4, duration: 75, yoyo: true, repeat: 1 });
-    this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.clearTint(); });
+    if (enemy.kind !== "boss") enemy.play("enemy-hit", true);
+    this.tweens.add({ targets: enemy, x: enemy.x + knockDirection * 15, angle: enemy.kind === "boss" ? -knockDirection * 5 : knockDirection * 4, duration: 75, yoyo: true, repeat: 1 });
+    this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.kind === "boss" ? enemy.clearTint() : enemy.setTint(enemy.variantTint); });
     enemy.setVelocity(knockDirection * 175, -45);
     this.registerCombo(this.time.now);
     this.createImpact(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.62, enemy.kind === "boss" ? 0xff3858 : 0xffc54d, enemy.kind === "boss");
@@ -766,7 +766,7 @@ class BadCityScene extends Phaser.Scene {
       enemy.setTint(0xffddd2);
       this.cameras.main.shake(520, 0.012);
       this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.86, "IL SINDACO È CADUTO!", "#ffe05c", 22);
-    } else if (enemy.kind === "thug") {
+    } else {
       enemy.play("enemy-fall", true);
     }
     enemy.shadow.setAlpha(0.18);
@@ -942,9 +942,8 @@ class BadCityScene extends Phaser.Scene {
         enemy.setVelocityX(Math.sign(enemy.x - this.hero.x) * (enemy.kind === "boss" ? 75 : 115));
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
-        enemy.clearTint();
-        if (enemy.kind === "thug") enemy.play("enemy-idle", true);
-        else if (enemy.kind !== "boss") enemy.angle = 0;
+        if (enemy.kind === "boss") enemy.clearTint();
+        else { enemy.setTint(enemy.variantTint); enemy.play("enemy-idle", true); }
       }
 
       if (enemy.state === "charging") {
@@ -959,8 +958,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.setVelocityX(0);
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
-          if (enemy.kind === "thug") enemy.play("enemy-idle", true);
-          else if (enemy.kind !== "boss") enemy.angle = 0;
+          if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
         }
         return;
       }
@@ -1004,7 +1002,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.state = "recover";
           enemy.stateUntil = time + (enemy.kind === "boss" ? 650 : 460);
           if (enemy.kind === "boss") this.tweens.add({ targets: enemy, scaleX: enemy.scaleX * 1.18, x: enemy.x + Math.sign(this.hero.x - enemy.x) * (enemy.phaseTwo ? 46 : 30), duration: 190, yoyo: true, ease: "Quad.easeOut" });
-          else if (enemy.kind === "thug") enemy.play("enemy-attack", true);
+          else if (enemy.kind !== "boss") enemy.play("enemy-attack", true);
           const attackRange = enemy.kind === "boss" ? 154 : enemy.kind === "heavy" || enemy.kind === "armored" ? 112 : enemy.kind === "agile" ? 98 : 90;
           if (distance < attackRange && verticalDistance < 90) {
             this.damagePlayer(enemy.kind === "boss" ? (enemy.phaseTwo ? 25 : 19) : enemy.kind === "heavy" ? 18 : enemy.kind === "armored" ? 16 : enemy.kind === "agile" ? 8 : 10, time);
@@ -1019,8 +1017,7 @@ class BadCityScene extends Phaser.Scene {
         enemy.setVelocityX(0);
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
-        if (enemy.kind === "thug") enemy.play("enemy-idle", true);
-        else if (enemy.kind !== "boss") enemy.angle = 0;
+        if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
         else if (!enemy.bossMotion?.isPlaying()) {
           enemy.bossMotion = this.tweens.add({ targets: enemy, y: GROUND_TOP - 4, duration: 720, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         }
@@ -1050,11 +1047,10 @@ class BadCityScene extends Phaser.Scene {
           enemy.angle = 0;
         }
         enemy.setVelocityX(direction * enemy.speed * pace);
-        if (enemy.kind === "thug" && enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
+        if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
       } else {
         enemy.setVelocityX(0);
-        if (enemy.kind === "thug" && enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
-        else if (enemy.kind !== "boss") enemy.angle = 0;
+        if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
         if (time >= enemy.nextAttackAt) {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
