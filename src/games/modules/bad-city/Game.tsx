@@ -958,7 +958,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
           if (enemy.kind === "thug") enemy.play("enemy-idle", true);
-        else if (enemy.kind !== "boss") enemy.angle = 0;
+          else if (enemy.kind !== "boss") enemy.angle = 0;
         }
         return;
       }
