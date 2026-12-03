@@ -978,7 +978,7 @@ class BadCityScene extends Phaser.Scene {
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         if (enemy.kind === "boss") enemy.clearTint();
-        else { enemy.setTint(enemy.variantTint); this.playEnemyAnimation(enemy, "idle", true); }
+        else { enemy.clearTint(); this.playEnemyAnimation(enemy, "idle", true); }
       }
 
       if (enemy.state === "charging") {
