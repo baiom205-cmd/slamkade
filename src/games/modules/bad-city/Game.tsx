@@ -1016,6 +1016,9 @@ class BadCityScene extends Phaser.Scene {
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+        else if (!enemy.bossMotion?.isPlaying()) {
+          enemy.bossMotion = this.tweens.add({ targets: enemy, y: GROUND_TOP - 4, duration: 720, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        }
       }
 
       const stoppingDistance = enemy.kind === "boss" ? 142 : enemy.kind === "heavy" || enemy.kind === "armored" ? 104 : enemy.kind === "agile" ? 70 : 82;
