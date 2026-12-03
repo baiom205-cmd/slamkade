@@ -152,9 +152,6 @@ class BadCityScene extends Phaser.Scene {
       this.load.image(`enemy-${frame}`, `${root}enemies/thug-${frame}.png`);
     });
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
-    this.load.image("enemy-heavy", `${root}enemies/heavy.svg`);
-    this.load.image("enemy-agile", `${root}enemies/agile.svg`);
-    this.load.image("enemy-armored", `${root}enemies/armored.svg`);
     this.load.image("district-neon", `${root}backgrounds/district-neon.jpg`);
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
