@@ -48,6 +48,8 @@ const HEIGHT = 540;
 const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
 const GROUND_TOP = 490; // shared baseline moved 24px toward the foreground, into the road
 const HERO_SCALE = 0.31;
+const CHARACTER_VISUAL_BOOST = 1.18; // enlarge fighters without enlarging their world-space hitboxes
+const BOSS_VISUAL_BOOST = 1.10;
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -171,16 +173,22 @@ class BadCityScene extends Phaser.Scene {
     this.createAnimations();
 
     this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle") as Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body };
-    this.hero.setScale(HERO_SCALE).setOrigin(0.5, 1);
+    this.hero.setScale(HERO_SCALE * CHARACTER_VISUAL_BOOST).setOrigin(0.5, 1);
     this.hero.setCollideWorldBounds(true);
     this.hero.setBounce(0);
     this.hero.setDragX(900);
-    this.hero.body.setSize(HERO_BODY_WIDTH, HERO_BODY_HEIGHT);
-    // Lower the rendered feet by 5px while keeping the physics hitbox on the floor.
-    this.hero.body.setOffset((444 - HERO_BODY_WIDTH) / 2, 444 - HERO_BODY_HEIGHT - 16);
+    this.hero.body.setSize(
+      Math.round(HERO_BODY_WIDTH / CHARACTER_VISUAL_BOOST),
+      Math.round(HERO_BODY_HEIGHT / CHARACTER_VISUAL_BOOST),
+    );
+    // Keep the hero's world-space hitbox and floor contact unchanged as the art grows.
+    this.hero.body.setOffset(
+      ((444 - HERO_BODY_WIDTH) / 2) / CHARACTER_VISUAL_BOOST,
+      (444 - HERO_BODY_HEIGHT - 16) / CHARACTER_VISUAL_BOOST,
+    );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
-    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 2, 88, 14, 0x000000, 0.92).setDepth(7).setVisible(false);
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 2, 104, 17, 0x000000, 0.92).setDepth(7).setVisible(false);
     this.hero.setVisible(false);
     this.hero.body.enable = false;
 
@@ -216,143 +224,6 @@ class BadCityScene extends Phaser.Scene {
 
   /** Draw a comic fighting floor matched to the district, always at the same
    * physics baseline. This makes the characters visibly stand on a real surface. */
-  private createFightPlane(district: number) {
-    this.fightPlane?.destroy();
-    const floor = this.add.graphics().setDepth(4);
-    this.fightPlane = floor;
-
-    const isMetro = district === 2;
-    const isPort = district === 1;
-    const isBurning = district === 3;
-    const isNeon = district === 0;
-    const planeTop = 396;
-
-    // Each district gets its own ground material and visual language.
-    const base = isMetro ? 0x77777b : isPort ? 0x4d565d : isBurning ? 0x29232a : 0x514450;
-    const curb = isMetro ? 0xb9b4ac : isPort ? 0x9b8e76 : isBurning ? 0x8e5140 : 0x927887;
-    floor.fillStyle(base, 1).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
-    floor.fillStyle(curb, 1).fillRect(0, planeTop, WORLD_WIDTH, 10);
-    floor.fillStyle(0x211c23, 0.96).fillRect(0, planeTop + 10, WORLD_WIDTH, 4);
-    floor.lineStyle(4, 0x17141a, 0.96).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
-
-    if (isMetro) {
-      // Metro: ceramic station tiles, tactile yellow strip and drainage grates.
-      floor.fillStyle(0xe4b94f, 0.98).fillRect(0, planeTop + 14, WORLD_WIDTH, 10);
-      floor.lineStyle(2, 0x4b4141, 0.9).lineBetween(0, planeTop + 25, WORLD_WIDTH, planeTop + 25);
-      [62, 112, 166].forEach((offset, index) => {
-        const y = planeTop + offset;
-        if (y < HEIGHT) {
-          floor.lineStyle(2, 0x38343a, 0.72).lineBetween(0, y, WORLD_WIDTH, y);
-          floor.lineStyle(1, 0xd7d0c8, 0.34).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-        }
-      });
-      for (let x = 0; x <= WORLD_WIDTH; x += 96) {
-        floor.lineStyle(2, 0x484148, 0.76).lineBetween(x, planeTop + 25, x + 5, HEIGHT);
-        floor.lineStyle(1, 0xe7ded1, 0.28).lineBetween(x + 3, planeTop + 27, x + 8, HEIGHT);
-      }
-      for (let x = 18; x < WORLD_WIDTH - 100; x += 420) {
-        floor.fillStyle(0x292a30, 0.95).fillRect(x, planeTop + 122, 74, 15);
-        floor.lineStyle(2, 0xaaa19b, 0.85).strokeRect(x, planeTop + 122, 74, 15);
-        for (let slot = 0; slot < 6; slot++) {
-          floor.lineStyle(1, 0x11151c, 0.9).lineBetween(x + 8 + slot * 10, planeTop + 125, x + 8 + slot * 10, planeTop + 134);
-        }
-      }
-      [[210, planeTop + 80, 110], [730, planeTop + 104, 132], [1210, planeTop + 78, 96]].forEach(([x, y, w], i) => {
-        floor.fillStyle(i % 2 ? 0x3c9cbd : 0xd9a34b, 0.18).fillEllipse(x, y, w, 9);
-        floor.lineStyle(1, 0xf2e5cf, 0.28).strokeEllipse(x, y, w, 9);
-      });
-      // Tactile studs along the platform edge.
-      for (let x = 10; x < WORLD_WIDTH; x += 18) {
-        floor.fillStyle(0xffdf83, 0.75).fillCircle(x, planeTop + 19, 1.5);
-      }
-      return;
-    }
-
-    if (isPort) {
-      // Port: heavy poured-concrete slabs, steel service plates and dock hazard paint.
-      floor.fillStyle(0xe2ad38, 0.95).fillRect(0, planeTop + 14, WORLD_WIDTH, 7);
-      for (let x = 0; x < WORLD_WIDTH; x += 34) {
-        floor.fillStyle(x % 68 === 0 ? 0x19191b : 0xe9bd54, 0.92)
-          .fillRect(x, planeTop + 14, 17, 7);
-      }
-      [56, 116, 174].forEach((offset) => {
-        const y = planeTop + offset;
-        if (y < HEIGHT) {
-          floor.lineStyle(2, 0x22272d, 0.78).lineBetween(0, y, WORLD_WIDTH, y);
-          floor.lineStyle(1, 0xa2a0a0, 0.25).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-        }
-      });
-      for (let x = 30; x < WORLD_WIDTH; x += 180) {
-        const lean = ((Math.floor(x / 180) % 2) * 14) - 7;
-        floor.lineStyle(2, 0x20262b, 0.82).lineBetween(x, planeTop + 24, x + lean, HEIGHT);
-        floor.lineStyle(1, 0x9ba3a5, 0.26).lineBetween(x + 3, planeTop + 27, x + lean + 3, HEIGHT);
-        floor.fillStyle(0xb7b8b2, 0.85).fillCircle(x + 8, planeTop + 36, 2);
-        floor.fillStyle(0x292d31, 0.9).fillCircle(x + 8, planeTop + 36, 1);
-      }
-      [[260, planeTop + 88, 125], [850, planeTop + 128, 98], [1290, planeTop + 74, 142]].forEach(([x, y, w], i) => {
-        floor.fillStyle(i % 2 ? 0x1e718d : 0xb27b39, 0.24).fillEllipse(x, y, w, 10);
-        floor.lineStyle(1, 0xd8c6a5, 0.25).strokeEllipse(x, y, w, 10);
-      });
-      return;
-    }
-
-    if (isBurning) {
-      // Burning city: scorched asphalt with ember-lit cracks, skid marks and ash.
-      floor.fillStyle(0x201c22, 0.98).fillRect(0, planeTop + 14, WORLD_WIDTH, HEIGHT - planeTop - 14);
-      floor.lineStyle(2, 0xf07536, 0.68).lineBetween(0, planeTop + 14, WORLD_WIDTH, planeTop + 14);
-      [54, 112, 170].forEach((offset, index) => {
-        const y = planeTop + offset;
-        if (y < HEIGHT) {
-          floor.lineStyle(2, 0x100e13, 0.88).lineBetween(0, y, WORLD_WIDTH, y);
-          floor.lineStyle(1, 0x97543a, 0.45).lineBetween(0, y + 3, WORLD_WIDTH, y + 3);
-        }
-      });
-      for (let x = 44; x < WORLD_WIDTH - 40; x += 172) {
-        const y = planeTop + 36 + ((Math.floor(x / 172) % 3) * 38);
-        floor.lineStyle(4, 0x100d12, 0.95);
-        floor.beginPath();
-        floor.moveTo(x, y);
-        floor.lineTo(x + 17, y + 6);
-        floor.lineTo(x + 29, y - 5);
-        floor.lineTo(x + 45, y + 2);
-        floor.lineTo(x + 62, y - 2);
-        floor.strokePath();
-        floor.lineStyle(1, 0xf16a32, 0.75);
-        floor.lineBetween(x + 17, y + 6, x + 29, y - 5);
-        floor.lineBetween(x + 45, y + 2, x + 62, y - 2);
-      }
-      for (let x = 105; x < WORLD_WIDTH; x += 365) {
-        floor.lineStyle(4, 0xe8a13f, 0.72).lineBetween(x, planeTop + 30, x + 58, planeTop + 30);
-        floor.lineStyle(2, 0xf8d49a, 0.42).lineBetween(x + 2, planeTop + 34, x + 28, planeTop + 34);
-      }
-      [[190, planeTop + 70, 120], [620, planeTop + 128, 148], [1080, planeTop + 86, 102], [1320, planeTop + 150, 128]].forEach(([x, y, w], i) => {
-        floor.fillStyle(i % 2 ? 0xb83f23 : 0xe6782e, 0.24).fillEllipse(x, y, w, 12);
-        floor.lineStyle(1, 0xffb75c, 0.35).strokeEllipse(x, y, w, 12);
-      });
-      return;
-    }
-
-    // Neon center: wet purple street slabs with magenta/cyan reflections and a manhole.
-    [54, 112, 170].forEach((offset, index) => {
-      const y = planeTop + offset;
-      if (y < HEIGHT) {
-        floor.lineStyle(2, 0x211c28, 0.82).lineBetween(0, y, WORLD_WIDTH, y);
-        floor.lineStyle(1, 0xc3aebe, 0.3).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-      }
-    });
-    for (let x = -16; x < WORLD_WIDTH + 30; x += 138) {
-      const lean = Math.round(((Math.floor(x / 138) % 2) - 0.5) * 30);
-      floor.lineStyle(2, 0x29222f, 0.78).lineBetween(x, planeTop + 14, x + lean, HEIGHT);
-      floor.lineStyle(1, 0xc1aab8, 0.22).lineBetween(x + 3, planeTop + 16, x + lean + 3, HEIGHT);
-    }
-    [[185, planeTop + 70, 118], [620, planeTop + 118, 142], [1090, planeTop + 82, 110]].forEach(([x, y, w], i) => {
-      floor.fillStyle(i % 2 ? 0x187d9c : 0xc42f66, 0.27).fillEllipse(x, y, w, 11);
-      floor.lineStyle(1, i % 2 ? 0x42c7e4 : 0xf36a9c, 0.42).strokeEllipse(x, y, w, 11);
-    });
-    floor.fillStyle(0x25212a, 0.95).fillEllipse(1200, planeTop + 144, 82, 28);
-    floor.lineStyle(3, 0xaaa0a8, 0.72).strokeEllipse(1200, planeTop + 144, 82, 28);
-    floor.lineStyle(1, 0x151219, 0.9).lineBetween(1164, planeTop + 144, 1236, planeTop + 144);
-  }
 
   /** Swaps a full comic-book illustrated backdrop every three waves.
    * Only the background image changes: floor, characters, enemies, boss,
@@ -398,14 +269,10 @@ class BadCityScene extends Phaser.Scene {
     this.districtOverlay = this.add
       .rectangle(WORLD_WIDTH / 2, sceneryCenterY, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
       .setDepth(-29);
-    // Neon, metro and park backgrounds already contain their complete walkable pavement.
-    // Keep the drawn industrial dock floor only for the existing port panorama.
-    if (district === 1) {
-      this.createFightPlane(district);
-    } else {
-      this.fightPlane?.destroy();
-      this.fightPlane = undefined;
-    }
+    // All four illustrated backdrops include a complete walkable floor.
+    // Never draw a generic overlay over the artwork.
+    this.fightPlane?.destroy();
+    this.fightPlane = undefined;
 
     const label = this.add.text(WIDTH / 2, 116, `DISTRETTO ${district + 1} · ${scene.name}`, {
       fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff",
@@ -778,8 +645,9 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const scale = boss ? 0.43 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
-    enemy.setScale(scale);
+    const baseScale = boss ? 0.43 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
+    const visualBoost = boss ? BOSS_VISUAL_BOOST : CHARACTER_VISUAL_BOOST;
+    enemy.setScale(baseScale * visualBoost);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
     if (boss) {
@@ -788,18 +656,30 @@ class BadCityScene extends Phaser.Scene {
       // the previous boss collision footprint while rendering at the original visual size.
       const bossBodyWidth = 223;
       const bossBodyHeight = 339;
-      enemy.body.setSize(bossBodyWidth, bossBodyHeight);
-      enemy.body.setOffset((627 - bossBodyWidth) / 2, 627 - bossBodyHeight - 12);
+      enemy.body.setSize(
+        Math.round(bossBodyWidth / BOSS_VISUAL_BOOST),
+        Math.round(bossBodyHeight / BOSS_VISUAL_BOOST),
+      );
+      enemy.body.setOffset(
+        ((627 - bossBodyWidth) / 2) / BOSS_VISUAL_BOOST,
+        (627 - bossBodyHeight - 12) / BOSS_VISUAL_BOOST,
+      );
       enemy.clearTint();
       this.playEnemyAnimation(enemy, "idle", true);
     } else {
-      enemy.body.setSize(158, 318);
-      // Keep each enemy hitbox unchanged; offset its visual feet down by ~5px.
+      enemy.body.setSize(
+        Math.round(158 / CHARACTER_VISUAL_BOOST),
+        Math.round(318 / CHARACTER_VISUAL_BOOST),
+      );
+      // Keep each enemy's world-space hitbox unchanged as its sprite grows.
       const visualDrop = kind === "heavy" ? 15 : kind === "agile" ? 20 : 17;
-      enemy.body.setOffset((438 - 158) / 2, 438 - 318 - visualDrop);
+      enemy.body.setOffset(
+        ((438 - 158) / 2) / CHARACTER_VISUAL_BOOST,
+        (438 - 318 - visualDrop) / CHARACTER_VISUAL_BOOST,
+      );
       this.playEnemyAnimation(enemy, "walk", true);
     }
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 156 : 87, boss ? 20 : 15, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
@@ -1166,7 +1046,7 @@ class BadCityScene extends Phaser.Scene {
       }
 
       if (enemy.kind !== "thug" || enemy.hp < enemy.maxHp) {
-        const barWidth = enemy.kind === "boss" ? 116 : 48;
+        const barWidth = enemy.kind === "boss" ? 128 : 56;
         const barY = enemy.y - enemy.displayHeight * (enemy.kind === "boss" ? 0.88 : 0.86);
         enemy.healthBar.fillStyle(0x160a0e, 0.9).fillRoundedRect(enemy.x - barWidth / 2, barY, barWidth, 7, 3);
         enemy.healthBar.fillStyle(enemy.kind === "boss" ? (enemy.phaseTwo ? 0xff7438 : 0xe52643) : 0xe58a3d, 1)
