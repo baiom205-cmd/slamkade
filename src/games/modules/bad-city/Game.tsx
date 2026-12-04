@@ -146,11 +146,11 @@ class BadCityScene extends Phaser.Scene {
     ["idle", "walk-1", "walk-2", "walk-3", "guard", "punch", "hook", "kick"].forEach((frame) => {
       this.load.image(`hero-${frame}`, `${root}hero-${frame}.png`);
     });
-    ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+    ["idle", "walk-1", "walk-2", "walk-3", "walk-4", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
       this.load.image(`enemy-${frame}`, `${root}enemies/thug-${frame}.png`);
     });
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
-      ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+      ["idle", "walk-1", "walk-2", "walk-3", "walk-4", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
         this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}-${frame}.png`);
       });
     });
@@ -415,7 +415,12 @@ class BadCityScene extends Phaser.Scene {
       frameRate: 3,
       repeat: -1,
     });
-    this.anims.create({ key: "enemy-walk", frames: [{ key: "enemy-walk-1" }, { key: "enemy-walk-2" }], frameRate: 7, repeat: -1 });
+    this.anims.create({
+      key: "enemy-walk",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-walk-${frame}` })),
+      frameRate: 9,
+      repeat: -1,
+    });
     this.anims.create({ key: "enemy-attack", frames: [{ key: "enemy-attack-1" }, { key: "enemy-attack-2" }], frameRate: 9, repeat: 0 });
     this.anims.create({ key: "enemy-hit", frames: [{ key: "enemy-hit" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "enemy-fall", frames: [{ key: "enemy-knockback" }, { key: "enemy-defeated" }], frameRate: 4, repeat: 0 });
@@ -434,8 +439,8 @@ class BadCityScene extends Phaser.Scene {
       });
       this.anims.create({
         key: `enemy-${kind}-walk`,
-        frames: [{ key: `enemy-${kind}-walk-1` }, { key: `enemy-${kind}-walk-2` }],
-        frameRate: kind === "agile" ? 11 : kind === "heavy" ? 7 : 8,
+        frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-${kind}-walk-${frame}` })),
+        frameRate: kind === "agile" ? 12 : kind === "heavy" ? 7 : 9,
         repeat: -1,
       });
       this.anims.create({
