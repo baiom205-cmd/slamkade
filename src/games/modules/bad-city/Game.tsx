@@ -408,18 +408,34 @@ class BadCityScene extends Phaser.Scene {
     this.anims.create({ key: "hero-hook", frames: [{ key: "hero-hook" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-kick", frames: [{ key: "hero-kick" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-guard", frames: [{ key: "hero-guard" }], frameRate: 1, repeat: -1 });
-    this.anims.create({ key: "enemy-idle", frames: [{ key: "enemy-idle" }], frameRate: 1, repeat: -1 });
+    // Subtle guard footwork: alternate the neutral pose with the existing walk poses.
+    this.anims.create({
+      key: "enemy-idle",
+      frames: [{ key: "enemy-idle" }, { key: "enemy-walk-1" }, { key: "enemy-idle" }, { key: "enemy-walk-2" }],
+      frameRate: 3,
+      repeat: -1,
+    });
     this.anims.create({ key: "enemy-walk", frames: [{ key: "enemy-walk-1" }, { key: "enemy-walk-2" }], frameRate: 7, repeat: -1 });
     this.anims.create({ key: "enemy-attack", frames: [{ key: "enemy-attack-1" }, { key: "enemy-attack-2" }], frameRate: 9, repeat: 0 });
     this.anims.create({ key: "enemy-hit", frames: [{ key: "enemy-hit" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "enemy-fall", frames: [{ key: "enemy-knockback" }, { key: "enemy-defeated" }], frameRate: 4, repeat: 0 });
 
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
-      this.anims.create({ key: `enemy-${kind}-idle`, frames: [{ key: `enemy-${kind}-idle` }], frameRate: 1, repeat: -1 });
+      this.anims.create({
+        key: `enemy-${kind}-idle`,
+        frames: [
+          { key: `enemy-${kind}-idle` },
+          { key: `enemy-${kind}-walk-1` },
+          { key: `enemy-${kind}-idle` },
+          { key: `enemy-${kind}-walk-2` },
+        ],
+        frameRate: kind === "agile" ? 3.8 : kind === "heavy" ? 2.4 : 3,
+        repeat: -1,
+      });
       this.anims.create({
         key: `enemy-${kind}-walk`,
         frames: [{ key: `enemy-${kind}-walk-1` }, { key: `enemy-${kind}-walk-2` }],
-        frameRate: kind === "agile" ? 11 : kind === "heavy" ? 6 : 7,
+        frameRate: kind === "agile" ? 11 : kind === "heavy" ? 7 : 8,
         repeat: -1,
       });
       this.anims.create({
