@@ -35,7 +35,6 @@ type EnemySprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.
   phaseTwo?: boolean;
   bossVisual?: Phaser.GameObjects.Sprite;
   bossBaseScale?: number;
-  bossMotion?: Phaser.Tweens.Tween;
 };
 
 type SaveData = {
@@ -158,6 +157,9 @@ class BadCityScene extends Phaser.Scene {
       });
     });
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
+    [1, 2, 3, 4].forEach((frame) => {
+      this.load.image(`boss-walk-${frame}`, `${root}bosses/il-sindaco-walk-${frame}.png`);
+    });
     this.load.image("district-neon", `${root}backgrounds/district-neon.jpg`);
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
@@ -412,6 +414,12 @@ class BadCityScene extends Phaser.Scene {
         repeat: 0,
       });
     });
+    this.anims.create({
+      key: "boss-walk",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-walk-${frame}` })),
+      frameRate: 7,
+      repeat: -1,
+    });
   }
 
   private enemyAnimationKey(enemy: EnemySprite, action: "idle" | "walk" | "attack" | "hit" | "fall"): string | null {
@@ -636,10 +644,10 @@ class BadCityScene extends Phaser.Scene {
       enemy.body.setOffset((616 - 300) / 2, 700 - 455);
       enemy.setVisible(false);
       enemy.clearTint();
-      enemy.bossBaseScale = scale;
+      enemy.bossBaseScale = 0.385;
       enemy.bossVisual = this.add.sprite(spawnX, enemy.y, "boss-sindaco")
         .setOrigin(0.5, 1)
-        .setScale(scale)
+        .setScale(enemy.bossBaseScale)
         .setDepth(19);
     } else if (kind === "thug") {
       enemy.body.setSize(158, 318);
@@ -655,10 +663,9 @@ class BadCityScene extends Phaser.Scene {
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
       const aura = this.add.ellipse(spawnX, GROUND_TOP - 106, 250, 300, 0xe21d39, 0.09).setDepth(16);
-      this.startBossIdleMotion(enemy);
+      this.setBossIdlePose(enemy);
       this.tweens.add({ targets: aura, alpha: { from: 0.04, to: 0.17 }, scaleX: { from: 0.9, to: 1.1 }, duration: 580, yoyo: true, repeat: -1 });
       enemy.once(Phaser.GameObjects.Events.DESTROY, () => {
-        enemy.bossMotion?.stop();
         enemy.bossVisual?.destroy();
         aura.destroy();
       });
@@ -673,24 +680,14 @@ class BadCityScene extends Phaser.Scene {
     this.enemies.add(enemy);
   }
 
-  private startBossIdleMotion(enemy: EnemySprite) {
+  private setBossIdlePose(enemy: EnemySprite) {
     const visual = enemy.bossVisual;
     if (!visual?.active) return;
-    enemy.bossMotion?.stop();
     this.tweens.killTweensOf(visual);
-    const baseScale = enemy.bossBaseScale ?? 0.32;
+    visual.anims.stop();
+    const baseScale = enemy.bossBaseScale ?? 0.385;
+    visual.setTexture("boss-sindaco");
     visual.setPosition(enemy.x, enemy.y).setAngle(0).setScale(baseScale).setAlpha(1).clearTint();
-    enemy.bossMotion = this.tweens.add({
-      targets: visual,
-      y: enemy.y - 7,
-      angle: 2.8,
-      scaleX: baseScale * 1.035,
-      scaleY: baseScale * 0.975,
-      duration: enemy.phaseTwo ? 300 : 470,
-      yoyo: true,
-      repeat: -1,
-      ease: "Sine.easeInOut",
-    });
   }
 
   private clearEnemyAlert(enemy: EnemySprite) {
@@ -805,10 +802,11 @@ class BadCityScene extends Phaser.Scene {
     enemy.stateUntil = this.time.now + 245;
     const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
     if (enemy.kind === "boss" && enemy.bossVisual) {
-      enemy.bossMotion?.stop();
+      enemy.bossVisual.anims.stop();
+      enemy.bossVisual.setTexture("boss-sindaco");
       this.tweens.killTweensOf(enemy.bossVisual);
       enemy.bossVisual.setTint(0xffe6dc);
-      const baseScale = enemy.bossBaseScale ?? 0.32;
+      const baseScale = enemy.bossBaseScale ?? 0.385;
       this.tweens.add({
         targets: enemy.bossVisual,
         angle: -knockDirection * 9,
@@ -853,8 +851,9 @@ class BadCityScene extends Phaser.Scene {
     enemy.setVelocity(knockDirection * (boss ? 120 : 135), boss ? -145 : -85);
     if (boss) {
       enemy.setTint(0xffddd2);
-      enemy.bossMotion?.stop();
       if (enemy.bossVisual) {
+        enemy.bossVisual.anims.stop();
+        enemy.bossVisual.setTexture("boss-sindaco");
         this.tweens.killTweensOf(enemy.bossVisual);
         enemy.bossVisual.setTint(0xffddd2);
       }
@@ -868,7 +867,7 @@ class BadCityScene extends Phaser.Scene {
     this.clearEnemyAlert(enemy);
     if (boss && enemy.bossVisual) {
       const visual = enemy.bossVisual;
-      const baseScale = enemy.bossBaseScale ?? 0.32;
+      const baseScale = enemy.bossBaseScale ?? 0.385;
       this.tweens.add({
         targets: visual,
         alpha: 0,
@@ -1043,13 +1042,12 @@ class BadCityScene extends Phaser.Scene {
         enemy.nextAttackAt = time + 420;
         enemy.setTint(0xffc7ba);
         enemy.bossVisual?.setTint(0xffc7ba);
-        enemy.bossMotion?.stop();
         if (enemy.bossVisual) {
           this.tweens.add({
             targets: enemy.bossVisual,
             angle: 7,
-            scaleX: (enemy.bossBaseScale ?? 0.32) * 1.14,
-            scaleY: (enemy.bossBaseScale ?? 0.32) * 0.88,
+            scaleX: (enemy.bossBaseScale ?? 0.385) * 1.14,
+            scaleY: (enemy.bossBaseScale ?? 0.385) * 0.88,
             duration: 140,
             yoyo: true,
             repeat: 1,
@@ -1075,23 +1073,17 @@ class BadCityScene extends Phaser.Scene {
       }
 
       if (enemy.kind === "boss" && enemy.bossVisual?.active && enemy.state === "approach") {
-        const baseScale = enemy.bossBaseScale ?? 0.32;
         const walking = distance > 142 || verticalDistance > 78;
-        const phase = (time + enemy.motionOffset) / (enemy.phaseTwo ? 92 : 142);
         if (walking) {
-          if (enemy.bossMotion?.isPlaying()) {
-            enemy.bossMotion.stop();
+          if (enemy.bossVisual.anims.currentAnim?.key !== "boss-walk") {
             this.tweens.killTweensOf(enemy.bossVisual);
+            enemy.bossVisual.setTexture("boss-sindaco").setAngle(0)
+              .setScale(enemy.bossBaseScale ?? 0.385);
+            enemy.bossVisual.play("boss-walk");
           }
-          const stride = Math.sin(phase);
-          enemy.bossVisual.y = enemy.y - Math.abs(stride) * (enemy.phaseTwo ? 10 : 7);
-          enemy.bossVisual.setAngle((dx < 0 ? 1 : -1) * (6 + stride * 3));
-          enemy.bossVisual.setScale(
-            baseScale * (1 + Math.max(0, stride) * 0.035),
-            baseScale * (1 - Math.max(0, stride) * 0.03),
-          );
-        } else if (!enemy.bossMotion?.isPlaying()) {
-          this.startBossIdleMotion(enemy);
+          enemy.bossVisual.setPosition(enemy.x, enemy.y);
+        } else if (enemy.bossVisual.anims.currentAnim?.key === "boss-walk") {
+          this.setBossIdlePose(enemy);
         }
       }
 
@@ -1103,7 +1095,7 @@ class BadCityScene extends Phaser.Scene {
         if (enemy.kind === "boss") {
           enemy.clearTint();
           enemy.bossVisual?.clearTint();
-          this.startBossIdleMotion(enemy);
+          this.setBossIdlePose(enemy);
         } else {
           enemy.clearTint();
           this.playEnemyAnimation(enemy, "idle", true);
@@ -1123,9 +1115,8 @@ class BadCityScene extends Phaser.Scene {
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
           if (enemy.kind === "boss" && enemy.bossVisual) {
-            enemy.bossMotion?.stop();
             this.tweens.killTweensOf(enemy.bossVisual);
-            const baseScale = enemy.bossBaseScale ?? 0.32;
+            const baseScale = enemy.bossBaseScale ?? 0.385;
             this.tweens.add({
               targets: enemy.bossVisual,
               angle: 0,
@@ -1158,7 +1149,7 @@ class BadCityScene extends Phaser.Scene {
             enemy.setVelocityX(chargeDirection * (enemy.phaseTwo ? 455 : 365));
             if (enemy.bossVisual) {
               this.tweens.killTweensOf(enemy.bossVisual);
-              const baseScale = enemy.bossBaseScale ?? 0.32;
+              const baseScale = enemy.bossBaseScale ?? 0.385;
               enemy.bossVisual.setAngle(-chargeDirection * 13);
               enemy.bossVisual.setScale(baseScale * 1.12, baseScale * 0.92);
               this.tweens.add({
@@ -1180,7 +1171,7 @@ class BadCityScene extends Phaser.Scene {
             if (enemy.bossVisual) {
               this.tweens.killTweensOf(enemy.bossVisual);
               const visual = enemy.bossVisual;
-              const baseScale = enemy.bossBaseScale ?? 0.32;
+              const baseScale = enemy.bossBaseScale ?? 0.385;
               this.tweens.add({
                 targets: visual,
                 y: enemy.y - (enemy.phaseTwo ? 58 : 46),
@@ -1230,7 +1221,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.stateUntil = time + (enemy.kind === "boss" ? 650 : 460);
           if (enemy.kind === "boss" && enemy.bossVisual) {
             this.tweens.killTweensOf(enemy.bossVisual);
-            const baseScale = enemy.bossBaseScale ?? 0.32;
+            const baseScale = enemy.bossBaseScale ?? 0.385;
             const facing = Math.sign(this.hero.x - enemy.x) || 1;
             this.tweens.add({
               targets: enemy.bossVisual,
@@ -1258,7 +1249,7 @@ class BadCityScene extends Phaser.Scene {
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         if (enemy.kind !== "boss") this.playEnemyAnimation(enemy, "idle", true);
-        else this.startBossIdleMotion(enemy);
+        else this.setBossIdlePose(enemy);
       }
 
       const stoppingDistance = enemy.kind === "boss" ? 142 : enemy.kind === "heavy" || enemy.kind === "armored" ? 104 : enemy.kind === "agile" ? 70 : 82;
@@ -1297,11 +1288,11 @@ class BadCityScene extends Phaser.Scene {
         if (time >= enemy.nextAttackAt) {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
-            enemy.bossMotion?.stop();
+            this.setBossIdlePose(enemy);
             if (enemy.bossVisual) {
               this.tweens.killTweensOf(enemy.bossVisual);
               const visual = enemy.bossVisual;
-              const baseScale = enemy.bossBaseScale ?? 0.32;
+              const baseScale = enemy.bossBaseScale ?? 0.385;
               const facing = Math.sign(this.hero.x - enemy.x) || 1;
               enemy.bossAttackCount = (enemy.bossAttackCount ?? 0) + 1;
               const pattern = (enemy.bossAttackCount - 1) % 3;
