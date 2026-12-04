@@ -48,8 +48,9 @@ const HEIGHT = 540;
 const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
 const GROUND_TOP = 455; // move fighters into the visual center of the illustrated street
 const HERO_SCALE = 0.31;
-const CHARACTER_VISUAL_BOOST = 1.70; // prominent foreground fighters; world-space hitboxes stay unchanged
-const BOSS_VISUAL_BOOST = 1.40;
+const CHARACTER_VISUAL_BOOST = 1.70; // hero visual scale; world-space hitbox stays unchanged
+const ENEMY_VISUAL_BOOST = 1.80; // a small extra size increase for regular enemies
+const BOSS_VISUAL_BOOST = 1.30; // slightly smaller Mayor boss
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -646,7 +647,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
     const baseScale = boss ? 0.43 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
-    const visualBoost = boss ? BOSS_VISUAL_BOOST : CHARACTER_VISUAL_BOOST;
+    const visualBoost = boss ? BOSS_VISUAL_BOOST : ENEMY_VISUAL_BOOST;
     enemy.setScale(baseScale * visualBoost);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
@@ -668,14 +669,14 @@ class BadCityScene extends Phaser.Scene {
       this.playEnemyAnimation(enemy, "idle", true);
     } else {
       enemy.body.setSize(
-        Math.round(158 / CHARACTER_VISUAL_BOOST),
-        Math.round(318 / CHARACTER_VISUAL_BOOST),
+        Math.round(158 / ENEMY_VISUAL_BOOST),
+        Math.round(318 / ENEMY_VISUAL_BOOST),
       );
       // Keep each enemy's world-space hitbox unchanged as its sprite grows.
       const visualDrop = kind === "heavy" ? 15 : kind === "agile" ? 20 : 17;
       enemy.body.setOffset(
-        (438 - 158 / CHARACTER_VISUAL_BOOST) / 2,
-        438 - (318 + visualDrop) / CHARACTER_VISUAL_BOOST,
+        (438 - 158 / ENEMY_VISUAL_BOOST) / 2,
+        438 - (318 + visualDrop) / ENEMY_VISUAL_BOOST,
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
@@ -1045,9 +1046,9 @@ class BadCityScene extends Phaser.Scene {
         });
       }
 
-      if (enemy.kind !== "thug" || enemy.hp < enemy.maxHp) {
-        const barWidth = enemy.kind === "boss" ? 128 : 56;
-        const barY = enemy.y - enemy.displayHeight * (enemy.kind === "boss" ? 0.88 : 0.86);
+      if (enemy.kind !== "boss" && (enemy.kind !== "thug" || enemy.hp < enemy.maxHp)) {
+        const barWidth = 56;
+        const barY = enemy.y - enemy.displayHeight * 0.86;
         enemy.healthBar.fillStyle(0x160a0e, 0.9).fillRoundedRect(enemy.x - barWidth / 2, barY, barWidth, 7, 3);
         enemy.healthBar.fillStyle(enemy.kind === "boss" ? (enemy.phaseTwo ? 0xff7438 : 0xe52643) : 0xe58a3d, 1)
           .fillRoundedRect(enemy.x - barWidth / 2 + 2, barY + 2, Math.max(0, (barWidth - 4) * (enemy.hp / enemy.maxHp)), 3, 2);
