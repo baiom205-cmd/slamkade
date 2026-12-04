@@ -154,7 +154,6 @@ class BadCityScene extends Phaser.Scene {
         this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}-${frame}.png`);
       });
     });
-    this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
     [1, 2, 3, 4].forEach((frame) => {
       this.load.image(`boss-walk-${frame}`, `${root}bosses/il-sindaco-walk-${frame}.png`);
       this.load.image(`boss-idle-${frame}`, `${root}bosses/il-sindaco-idle-${frame}.png`);
@@ -626,7 +625,7 @@ class BadCityScene extends Phaser.Scene {
     const rawX = spawnOnLeft ? playerX - Phaser.Math.Between(310, 420) : playerX + Phaser.Math.Between(310, 420);
     const spawnX = Phaser.Math.Clamp(rawX, 55, WORLD_WIDTH - 55);
     const boss = kind === "boss";
-    const texture = boss ? "boss-sindaco" : kind === "thug" ? "enemy-idle" : `enemy-${kind}-idle`;
+    const texture = boss ? "boss-idle-1" : kind === "thug" ? "enemy-idle" : `enemy-${kind}-idle`;
     const enemy = this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture) as EnemySprite;
     const maxHp = boss ? 54 + this.wave * 5 : kind === "heavy" ? 8 + Math.floor(this.wave / 4) : kind === "armored" ? 6 + Math.floor(this.wave / 5) : 3 + Math.floor(this.wave / 6);
     enemy.kind = kind;
@@ -795,7 +794,7 @@ class BadCityScene extends Phaser.Scene {
     const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
     if (enemy.kind === "boss") {
       enemy.anims.stop();
-      enemy.setTexture("boss-sindaco");
+      enemy.setTexture("boss-idle-1");
       this.tweens.killTweensOf(enemy);
       enemy.setTint(0xffe6dc);
       this.tweens.add({
@@ -840,7 +839,7 @@ class BadCityScene extends Phaser.Scene {
     if (boss) {
       enemy.setTint(0xffddd2);
       enemy.anims.stop();
-      enemy.setTexture("boss-sindaco");
+      enemy.setTexture("boss-idle-1");
       this.tweens.killTweensOf(enemy);
       enemy.setTint(0xffddd2);
       this.cameras.main.shake(520, 0.012);
@@ -1088,7 +1087,7 @@ class BadCityScene extends Phaser.Scene {
             const chargeDirection = Math.sign(this.hero.x - enemy.x) || 1;
             enemy.setVelocityX(chargeDirection * (enemy.phaseTwo ? 455 : 365));
             enemy.anims.stop();
-            enemy.setTexture("boss-sindaco");
+            enemy.setTexture("boss-idle-1");
             enemy.setAngle(-chargeDirection * 13);
             this.tweens.add({
               targets: enemy,
@@ -1105,7 +1104,7 @@ class BadCityScene extends Phaser.Scene {
             enemy.stateUntil = time + (enemy.phaseTwo ? 1050 : 880);
             enemy.setVelocityX(0);
             enemy.anims.stop();
-            enemy.setTexture("boss-sindaco");
+            enemy.setTexture("boss-idle-1");
             const slamFacing = Math.sign(this.hero.x - enemy.x) || 1;
             this.tweens.add({
               targets: enemy,
@@ -1130,7 +1129,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.stateUntil = time + (enemy.kind === "boss" ? 650 : 460);
           if (enemy.kind === "boss") {
             enemy.anims.stop();
-            enemy.setTexture("boss-sindaco");
+            enemy.setTexture("boss-idle-1");
             const facing = Math.sign(this.hero.x - enemy.x) || 1;
             this.tweens.add({
               targets: enemy,
@@ -1194,7 +1193,7 @@ class BadCityScene extends Phaser.Scene {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
             enemy.anims.stop();
-            enemy.setTexture("boss-sindaco");
+            enemy.setTexture("boss-idle-1");
             const facing = Math.sign(this.hero.x - enemy.x) || 1;
             enemy.bossAttackCount = (enemy.bossAttackCount ?? 0) + 1;
             const pattern = (enemy.bossAttackCount - 1) % 3;
