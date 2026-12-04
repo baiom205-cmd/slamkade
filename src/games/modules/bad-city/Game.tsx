@@ -647,7 +647,7 @@ class BadCityScene extends Phaser.Scene {
       enemy.bossBaseScale = 0.385;
       enemy.bossVisual = this.add.sprite(spawnX, enemy.y, "boss-sindaco")
         .setOrigin(0.5, 1)
-        .setScale(enemy.bossBaseScale)
+        .setScale(0.385)
         .setDepth(19);
     } else if (kind === "thug") {
       enemy.body.setSize(158, 318);
