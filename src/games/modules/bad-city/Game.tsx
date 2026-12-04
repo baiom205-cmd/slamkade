@@ -419,10 +419,11 @@ class BadCityScene extends Phaser.Scene {
       frameRate: 7,
       repeat: -1,
     });
+    // Match the standard enemy idle behavior: one steady frame, not a breathing loop.
     this.anims.create({
       key: "boss-idle",
-      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-idle-${frame}` })),
-      frameRate: 3,
+      frames: [{ key: "boss-idle-1" }],
+      frameRate: 1,
       repeat: -1,
     });
     this.anims.create({
