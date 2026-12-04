@@ -380,7 +380,7 @@ class BadCityScene extends Phaser.Scene {
       this.anims.create({
         key: `enemy-${kind}-walk`,
         frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-${kind}-walk-${frame}` })),
-        frameRate: kind === "agile" ? 10 : kind === "heavy" ? 7 : 9,
+        frameRate: kind === "agile" ? 8 : kind === "heavy" ? 7 : 9,
         repeat: -1,
       });
       this.anims.create({
@@ -637,7 +637,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.hp = maxHp;
     enemy.maxHp = maxHp;
     enemy.nextAttackAt = this.time.now + (boss ? 1650 : Phaser.Math.Between(850, 1350));
-    enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 76 + Math.min(18, this.wave) : kind === "armored" ? 91 + Math.min(18, this.wave) : kind === "agile" ? 126 + Math.min(20, this.wave * 0.9) : 108 + Math.min(28, this.wave * 1.2);
+    enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 76 + Math.min(18, this.wave) : kind === "armored" ? 91 + Math.min(18, this.wave) : kind === "agile" ? 98 + Math.min(14, this.wave * 0.6) : 108 + Math.min(28, this.wave * 1.2);
     enemy.motionOffset = Phaser.Math.Between(0, 1000);
     enemy.state = "approach";
     enemy.stateUntil = 0;
@@ -680,9 +680,9 @@ class BadCityScene extends Phaser.Scene {
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
-    const shadowWidth = boss ? 260 : kind === "heavy" ? 172 : kind === "agile" ? 138 : kind === "armored" ? 150 : 152;
-    const shadowHeight = boss ? 29 : kind === "heavy" ? 24 : 22;
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 1, shadowWidth, shadowHeight, 0x000000, 0.90).setDepth(7);
+    const shadowWidth = boss ? 300 : kind === "heavy" ? 184 : kind === "agile" ? 148 : kind === "armored" ? 162 : 164;
+    const shadowHeight = boss ? 32 : kind === "heavy" ? 26 : 23;
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP - 7, shadowWidth, shadowHeight, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
@@ -1024,7 +1024,7 @@ class BadCityScene extends Phaser.Scene {
       const verticalDistance = Math.abs(this.hero.y - enemy.y);
       enemy.setFlipX(dx < 0);
       enemy.setDepth(18 + enemy.y * 0.001);
-      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 1);
+      enemy.shadow.setPosition(enemy.x, GROUND_TOP - 7);
       enemy.healthBar.clear();
 
       if (enemy.kind === "boss" && !enemy.phaseTwo && enemy.hp / enemy.maxHp <= 0.5) {
@@ -1153,10 +1153,10 @@ class BadCityScene extends Phaser.Scene {
           pace = stride > 0 ? 1.18 : 0.58;
           enemy.angle = -direction * (stride > 0 ? 2.4 : -1.2);
         } else if (enemy.kind === "agile") {
-          // The agile fighter stays nimble, but uses a smoother and more readable approach.
-          const weave = Math.sin((time + enemy.motionOffset) / 280);
-          pace = 1 + weave * 0.08;
-          enemy.angle = weave * 1.4;
+          // The agile fighter remains quick-footed, with a calmer and more deliberate approach.
+          const weave = Math.sin((time + enemy.motionOffset) / 340);
+          pace = 0.96 + weave * 0.04;
+          enemy.angle = weave * 0.9;
         } else if (enemy.kind === "armored") {
           // The armored fighter keeps its center low and advances behind its guard.
           const step = Math.sin((time + enemy.motionOffset) / 310);
