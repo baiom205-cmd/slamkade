@@ -46,10 +46,10 @@ type SaveData = {
 const WIDTH = 960;
 const HEIGHT = 540;
 const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
-const GROUND_TOP = 490; // shared baseline moved 24px toward the foreground, into the road
+const GROUND_TOP = 455; // move fighters into the visual center of the illustrated street
 const HERO_SCALE = 0.31;
-const CHARACTER_VISUAL_BOOST = 1.28; // slightly larger foreground fighters; world-space hitboxes stay unchanged
-const BOSS_VISUAL_BOOST = 1.16;
+const CHARACTER_VISUAL_BOOST = 1.50; // larger foreground fighters; world-space hitboxes stay unchanged
+const BOSS_VISUAL_BOOST = 1.28;
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -188,7 +188,7 @@ class BadCityScene extends Phaser.Scene {
     );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
-    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 16, 113, 18, 0x000000, 0.92).setDepth(7).setVisible(false);
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 16, 132, 21, 0x000000, 0.92).setDepth(7).setVisible(false);
     this.hero.setVisible(false);
     this.hero.body.enable = false;
 
@@ -679,7 +679,7 @@ class BadCityScene extends Phaser.Scene {
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 16, boss ? 165 : 95, boss ? 21 : 17, 0x000000, 0.90).setDepth(7);
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 16, boss ? 185 : 112, boss ? 24 : 20, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
