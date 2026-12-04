@@ -400,7 +400,12 @@ class BadCityScene extends Phaser.Scene {
       .setDepth(-29);
     // Neon, metro and park backgrounds already contain their complete walkable pavement.
     // Keep the drawn industrial dock floor only for the existing port panorama.
-    if (district === 1) this.createFightPlane(district);
+    if (district === 1) {
+      this.createFightPlane(district);
+    } else {
+      this.fightPlane?.destroy();
+      this.fightPlane = undefined;
+    }
 
     const label = this.add.text(WIDTH / 2, 116, `DISTRETTO ${district + 1} · ${scene.name}`, {
       fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff",
