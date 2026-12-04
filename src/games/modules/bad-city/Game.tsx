@@ -189,7 +189,7 @@ class BadCityScene extends Phaser.Scene {
     );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
-    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 16, 132, 21, 0x000000, 0.92).setDepth(7).setVisible(false);
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 4, 132, 21, 0x000000, 0.92).setDepth(7).setVisible(false);
     this.hero.setVisible(false);
     this.hero.body.enable = false;
 
@@ -593,7 +593,7 @@ class BadCityScene extends Phaser.Scene {
     this.specialCharge = 0;
     this.comboText?.setVisible(false);
     this.hero.setPosition(170, GROUND_TOP - 1).setVelocity(0, 0).setAlpha(1).setVisible(true);
-    this.heroShadow?.setPosition(170, GROUND_TOP + 16).setVisible(true);
+    this.heroShadow?.setPosition(170, GROUND_TOP + 4).setVisible(true);
     this.hero.clearTint();
     this.hero.body.enable = true;
     this.hero.play("hero-idle", true);
@@ -680,7 +680,7 @@ class BadCityScene extends Phaser.Scene {
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 16, boss ? 185 : 112, boss ? 24 : 20, 0x000000, 0.90).setDepth(7);
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 4, boss ? 185 : 112, boss ? 24 : 20, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
@@ -1022,7 +1022,7 @@ class BadCityScene extends Phaser.Scene {
       const verticalDistance = Math.abs(this.hero.y - enemy.y);
       enemy.setFlipX(dx < 0);
       enemy.setDepth(18 + enemy.y * 0.001);
-      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 16);
+      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 4);
       enemy.healthBar.clear();
 
       if (enemy.kind === "boss" && !enemy.phaseTwo && enemy.hp / enemy.maxHp <= 0.5) {
@@ -1216,7 +1216,7 @@ class BadCityScene extends Phaser.Scene {
     }
 
     if (this.hero.y > HEIGHT + 140) this.damagePlayer(100, time);
-    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 16).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
+    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 4).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
     if (time > this.comboExpiresAt && this.comboCount > 0) {
       this.comboCount = 0;
       this.comboText?.setVisible(false);
