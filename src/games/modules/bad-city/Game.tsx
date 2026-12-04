@@ -48,8 +48,8 @@ const HEIGHT = 540;
 const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
 const GROUND_TOP = 455; // move fighters into the visual center of the illustrated street
 const HERO_SCALE = 0.31;
-const CHARACTER_VISUAL_BOOST = 1.50; // larger foreground fighters; world-space hitboxes stay unchanged
-const BOSS_VISUAL_BOOST = 1.28;
+const CHARACTER_VISUAL_BOOST = 1.70; // prominent foreground fighters; world-space hitboxes stay unchanged
+const BOSS_VISUAL_BOOST = 1.40;
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -183,8 +183,8 @@ class BadCityScene extends Phaser.Scene {
     );
     // Keep the hero's world-space hitbox and floor contact unchanged as the art grows.
     this.hero.body.setOffset(
-      ((444 - HERO_BODY_WIDTH) / 2) / CHARACTER_VISUAL_BOOST,
-      (444 - HERO_BODY_HEIGHT - 16) / CHARACTER_VISUAL_BOOST,
+      (444 - HERO_BODY_WIDTH / CHARACTER_VISUAL_BOOST) / 2,
+      444 - (HERO_BODY_HEIGHT + 16) / CHARACTER_VISUAL_BOOST,
     );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
@@ -661,8 +661,8 @@ class BadCityScene extends Phaser.Scene {
         Math.round(bossBodyHeight / BOSS_VISUAL_BOOST),
       );
       enemy.body.setOffset(
-        ((627 - bossBodyWidth) / 2) / BOSS_VISUAL_BOOST,
-        (627 - bossBodyHeight - 12) / BOSS_VISUAL_BOOST,
+        (627 - bossBodyWidth / BOSS_VISUAL_BOOST) / 2,
+        627 - (bossBodyHeight + 12) / BOSS_VISUAL_BOOST,
       );
       enemy.clearTint();
       this.playEnemyAnimation(enemy, "idle", true);
@@ -674,8 +674,8 @@ class BadCityScene extends Phaser.Scene {
       // Keep each enemy's world-space hitbox unchanged as its sprite grows.
       const visualDrop = kind === "heavy" ? 15 : kind === "agile" ? 20 : 17;
       enemy.body.setOffset(
-        ((438 - 158) / 2) / CHARACTER_VISUAL_BOOST,
-        (438 - 318 - visualDrop) / CHARACTER_VISUAL_BOOST,
+        (438 - 158 / CHARACTER_VISUAL_BOOST) / 2,
+        438 - (318 + visualDrop) / CHARACTER_VISUAL_BOOST,
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
