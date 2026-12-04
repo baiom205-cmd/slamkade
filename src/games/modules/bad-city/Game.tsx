@@ -176,7 +176,8 @@ class BadCityScene extends Phaser.Scene {
     this.hero.setBounce(0);
     this.hero.setDragX(900);
     this.hero.body.setSize(HERO_BODY_WIDTH, HERO_BODY_HEIGHT);
-    this.hero.body.setOffset((444 - HERO_BODY_WIDTH) / 2, 444 - HERO_BODY_HEIGHT);
+    // Lower the rendered feet by 5px while keeping the physics hitbox on the floor.
+    this.hero.body.setOffset((444 - HERO_BODY_WIDTH) / 2, 444 - HERO_BODY_HEIGHT - 16);
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
     this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 2, 88, 14, 0x000000, 0.92).setDepth(7).setVisible(false);
@@ -673,12 +674,14 @@ class BadCityScene extends Phaser.Scene {
       const bossBodyWidth = 223;
       const bossBodyHeight = 339;
       enemy.body.setSize(bossBodyWidth, bossBodyHeight);
-      enemy.body.setOffset((627 - bossBodyWidth) / 2, 627 - bossBodyHeight);
+      enemy.body.setOffset((627 - bossBodyWidth) / 2, 627 - bossBodyHeight - 12);
       enemy.clearTint();
       this.playEnemyAnimation(enemy, "idle", true);
     } else {
       enemy.body.setSize(158, 318);
-      enemy.body.setOffset((438 - 158) / 2, 438 - 318);
+      // Keep each enemy hitbox unchanged; offset its visual feet down by ~5px.
+      const visualDrop = kind === "heavy" ? 15 : kind === "agile" ? 20 : 17;
+      enemy.body.setOffset((438 - 158) / 2, 438 - 318 - visualDrop);
       this.playEnemyAnimation(enemy, "walk", true);
     }
     enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
