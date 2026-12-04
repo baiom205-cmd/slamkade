@@ -224,84 +224,134 @@ class BadCityScene extends Phaser.Scene {
     const isMetro = district === 2;
     const isPort = district === 1;
     const isBurning = district === 3;
-    // Light concrete pavement, closer to a classic arcade street than a dark slab.
-    const base = isMetro ? 0x777174 : isPort ? 0x68666a : isBurning ? 0x655052 : 0x71676a;
-    const top = isMetro ? 0xbeb1a6 : isPort ? 0xa99a8a : isBurning ? 0xa56a5e : 0xb09a91;
-
-    // The drawn pavement is scenery only; the physical ground and characters stay put.
+    const isNeon = district === 0;
     const planeTop = 396;
-    floor.fillStyle(base, 0.99).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
-    floor.fillStyle(top, 0.96).fillRect(0, planeTop, WORLD_WIDTH, 13);
-    floor.fillStyle(0x342b31, 0.9).fillRect(0, planeTop + 13, WORLD_WIDTH, 4);
-    floor.lineStyle(4, 0x1e171e, 0.96).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
-    floor.lineStyle(2, isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe7bd86, 0.92)
-      .lineBetween(0, planeTop + 2, WORLD_WIDTH, planeTop + 2);
 
-    // Broad stone slabs with visible grout and a lighter upper edge.
-    const depthRows = [42, 91, 147];
-    depthRows.forEach((offset, index) => {
-      const y = planeTop + offset;
-      if (y < HEIGHT) {
-        floor.lineStyle(index === 0 ? 2 : 1, 0x30272d, index === 0 ? 0.72 : 0.58)
-          .lineBetween(0, y, WORLD_WIDTH, y);
-        floor.lineStyle(1, 0xe1cfc0, 0.32).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-      }
-    });
-
-    // Perspective joints widen toward the foreground, like the reference pavement.
-    for (let x = -20; x <= WORLD_WIDTH + 40; x += 138) {
-      const offset = Math.round(((x % 276) / 276 - 0.5) * 34);
-      floor.lineStyle(2, 0x352c32, 0.7);
-      floor.lineBetween(x - offset, planeTop + 14, x + offset, HEIGHT);
-      floor.lineStyle(1, 0xe2d0c0, 0.23);
-      floor.lineBetween(x - offset + 3, planeTop + 16, x + offset + 3, HEIGHT);
-    }
+    // Each district gets its own ground material and visual language.
+    const base = isMetro ? 0x77777b : isPort ? 0x4d565d : isBurning ? 0x29232a : 0x514450;
+    const curb = isMetro ? 0xb9b4ac : isPort ? 0x9b8e76 : isBurning ? 0x8e5140 : 0x927887;
+    floor.fillStyle(base, 1).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
+    floor.fillStyle(curb, 1).fillRect(0, planeTop, WORLD_WIDTH, 10);
+    floor.fillStyle(0x211c23, 0.96).fillRect(0, planeTop + 10, WORLD_WIDTH, 4);
+    floor.lineStyle(4, 0x17141a, 0.96).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
 
     if (isMetro) {
-      // Subway foreground: yellow tactile strip at the far edge, then widening stone tiles.
-      floor.fillStyle(0xf0b83f, 0.98).fillRect(0, planeTop + 9, WORLD_WIDTH, 8);
-      floor.lineStyle(2, 0x221923, 0.95).lineBetween(0, planeTop + 18, WORLD_WIDTH, planeTop + 18);
-      for (let x = 0; x <= WORLD_WIDTH; x += 92) {
-        floor.lineStyle(2, 0x17131b, 0.82).lineBetween(x, planeTop + 19, x + 12, HEIGHT);
-        floor.lineStyle(1, 0xc3b3aa, 0.25).lineBetween(x + 3, planeTop + 21, x + 15, HEIGHT);
+      // Metro: ceramic station tiles, tactile yellow strip and drainage grates.
+      floor.fillStyle(0xe4b94f, 0.98).fillRect(0, planeTop + 14, WORLD_WIDTH, 10);
+      floor.lineStyle(2, 0x4b4141, 0.9).lineBetween(0, planeTop + 25, WORLD_WIDTH, planeTop + 25);
+      [62, 112, 166].forEach((offset, index) => {
+        const y = planeTop + offset;
+        if (y < HEIGHT) {
+          floor.lineStyle(2, 0x38343a, 0.72).lineBetween(0, y, WORLD_WIDTH, y);
+          floor.lineStyle(1, 0xd7d0c8, 0.34).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
+        }
+      });
+      for (let x = 0; x <= WORLD_WIDTH; x += 96) {
+        floor.lineStyle(2, 0x484148, 0.76).lineBetween(x, planeTop + 25, x + 5, HEIGHT);
+        floor.lineStyle(1, 0xe7ded1, 0.28).lineBetween(x + 3, planeTop + 27, x + 8, HEIGHT);
       }
-      [[210, planeTop + 54, 132], [780, planeTop + 82, 104], [1440, planeTop + 112, 150], [2180, planeTop + 138, 120]].forEach(([x, y, w], i) => {
-        floor.fillStyle(i % 2 ? 0x2b6f83 : 0xa53c55, 0.18).fillEllipse(x, y, w, 9);
-        floor.lineStyle(1, 0xf4d9b4, 0.28).strokeEllipse(x, y, w, 9);
+      for (let x = 18; x < WORLD_WIDTH - 100; x += 420) {
+        floor.fillStyle(0x292a30, 0.95).fillRect(x, planeTop + 122, 74, 15);
+        floor.lineStyle(2, 0xaaa19b, 0.85).strokeRect(x, planeTop + 122, 74, 15);
+        for (let slot = 0; slot < 6; slot++) {
+          floor.lineStyle(1, 0x11151c, 0.9).lineBetween(x + 8 + slot * 10, planeTop + 125, x + 8 + slot * 10, planeTop + 134);
+        }
+      }
+      [[210, planeTop + 80, 110], [730, planeTop + 104, 132], [1210, planeTop + 78, 96]].forEach(([x, y, w], i) => {
+        floor.fillStyle(i % 2 ? 0x3c9cbd : 0xd9a34b, 0.18).fillEllipse(x, y, w, 9);
+        floor.lineStyle(1, 0xf2e5cf, 0.28).strokeEllipse(x, y, w, 9);
+      });
+      // Tactile studs along the platform edge.
+      for (let x = 10; x < WORLD_WIDTH; x += 18) {
+        floor.fillStyle(0xffdf83, 0.75).fillCircle(x, planeTop + 19, 1.5);
+      }
+      return;
+    }
+
+    if (isPort) {
+      // Port: heavy poured-concrete slabs, steel service plates and dock hazard paint.
+      floor.fillStyle(0xe2ad38, 0.95).fillRect(0, planeTop + 14, WORLD_WIDTH, 7);
+      for (let x = 0; x < WORLD_WIDTH; x += 34) {
+        floor.fillStyle(x % 68 === 0 ? 0x19191b : 0xe9bd54, 0.92)
+          .fillRect(x, planeTop + 14, 17, 7);
+      }
+      [56, 116, 174].forEach((offset) => {
+        const y = planeTop + offset;
+        if (y < HEIGHT) {
+          floor.lineStyle(2, 0x22272d, 0.78).lineBetween(0, y, WORLD_WIDTH, y);
+          floor.lineStyle(1, 0xa2a0a0, 0.25).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
+        }
+      });
+      for (let x = 30; x < WORLD_WIDTH; x += 180) {
+        const lean = ((Math.floor(x / 180) % 2) * 14) - 7;
+        floor.lineStyle(2, 0x20262b, 0.82).lineBetween(x, planeTop + 24, x + lean, HEIGHT);
+        floor.lineStyle(1, 0x9ba3a5, 0.26).lineBetween(x + 3, planeTop + 27, x + lean + 3, HEIGHT);
+        floor.fillStyle(0xb7b8b2, 0.85).fillCircle(x + 8, planeTop + 36, 2);
+        floor.fillStyle(0x292d31, 0.9).fillCircle(x + 8, planeTop + 36, 1);
+      }
+      [[260, planeTop + 88, 125], [850, planeTop + 128, 98], [1290, planeTop + 74, 142]].forEach(([x, y, w], i) => {
+        floor.fillStyle(i % 2 ? 0x1e718d : 0xb27b39, 0.24).fillEllipse(x, y, w, 10);
+        floor.lineStyle(1, 0xd8c6a5, 0.25).strokeEllipse(x, y, w, 10);
       });
       return;
     }
 
-    // Street/dock concrete: cracks, safety dashes and wet reflections occupy the foreground.
-    for (let x = 36; x < WORLD_WIDTH; x += 176) {
-      const y = planeTop + 38 + ((Math.floor(x / 176) % 3) * 19);
-      floor.lineStyle(2, isPort ? 0x857a78 : 0x66505b, 0.72);
-      floor.beginPath();
-      floor.moveTo(x, y);
-      floor.lineTo(x + 19, y + 4);
-      floor.lineTo(x + 31, y - 3);
-      floor.lineTo(x + 48, y + 2);
-      floor.lineTo(x + 67, y - 1);
-      floor.strokePath();
-      floor.lineStyle(1, 0x08070b, 0.9).lineBetween(x + 31, y - 3, x + 27, y + 10);
-      floor.lineStyle(1, isPort ? 0xd79b45 : 0xe34458, 0.42).lineBetween(x + 48, y + 2, x + 57, y + 12);
-    }
-    for (let x = 95; x < WORLD_WIDTH; x += isPort ? 330 : 420) {
-      floor.lineStyle(4, isPort ? 0xe0a44c : isBurning ? 0xf15a35 : 0xe34458, 0.62)
-        .lineBetween(x, planeTop + 26, x + 52, planeTop + 26);
-      floor.lineStyle(2, 0x130c12, 0.95).lineBetween(x + 56, planeTop + 24, x + 68, planeTop + 29);
-    }
-    [[170, planeTop + 54, 112], [690, planeTop + 82, 86], [1230, planeTop + 66, 128], [1880, planeTop + 106, 96], [2390, planeTop + 126, 118]].forEach(([x, y, width], index) => {
-      floor.fillStyle(index % 2 === 0 ? 0x9e2342 : 0x157b90, 0.22).fillEllipse(x, y, width, 9);
-      floor.lineStyle(2, index % 2 === 0 ? 0xe83e5c : 0x36b8c5, 0.38).strokeEllipse(x, y, width, 9);
-      floor.lineStyle(1, 0xffffff, 0.18).lineBetween(x - width * 0.32, y - 1, x + width * 0.18, y - 1);
-    });
     if (isBurning) {
-      for (let x = 140; x < WORLD_WIDTH; x += 620) {
-        floor.lineStyle(2, 0xf05a36, 0.52).lineBetween(x, planeTop + 70, x + 22, planeTop + 78);
-        floor.lineStyle(1, 0xffc15b, 0.38).lineBetween(x + 22, planeTop + 78, x + 37, planeTop + 74);
+      // Burning city: scorched asphalt with ember-lit cracks, skid marks and ash.
+      floor.fillStyle(0x201c22, 0.98).fillRect(0, planeTop + 14, WORLD_WIDTH, HEIGHT - planeTop - 14);
+      floor.lineStyle(2, 0xf07536, 0.68).lineBetween(0, planeTop + 14, WORLD_WIDTH, planeTop + 14);
+      [54, 112, 170].forEach((offset, index) => {
+        const y = planeTop + offset;
+        if (y < HEIGHT) {
+          floor.lineStyle(2, 0x100e13, 0.88).lineBetween(0, y, WORLD_WIDTH, y);
+          floor.lineStyle(1, 0x97543a, 0.45).lineBetween(0, y + 3, WORLD_WIDTH, y + 3);
+        }
+      });
+      for (let x = 44; x < WORLD_WIDTH - 40; x += 172) {
+        const y = planeTop + 36 + ((Math.floor(x / 172) % 3) * 38);
+        floor.lineStyle(4, 0x100d12, 0.95);
+        floor.beginPath();
+        floor.moveTo(x, y);
+        floor.lineTo(x + 17, y + 6);
+        floor.lineTo(x + 29, y - 5);
+        floor.lineTo(x + 45, y + 2);
+        floor.lineTo(x + 62, y - 2);
+        floor.strokePath();
+        floor.lineStyle(1, 0xf16a32, 0.75);
+        floor.lineBetween(x + 17, y + 6, x + 29, y - 5);
+        floor.lineBetween(x + 45, y + 2, x + 62, y - 2);
       }
+      for (let x = 105; x < WORLD_WIDTH; x += 365) {
+        floor.lineStyle(4, 0xe8a13f, 0.72).lineBetween(x, planeTop + 30, x + 58, planeTop + 30);
+        floor.lineStyle(2, 0xf8d49a, 0.42).lineBetween(x + 2, planeTop + 34, x + 28, planeTop + 34);
+      }
+      [[190, planeTop + 70, 120], [620, planeTop + 128, 148], [1080, planeTop + 86, 102], [1320, planeTop + 150, 128]].forEach(([x, y, w], i) => {
+        floor.fillStyle(i % 2 ? 0xb83f23 : 0xe6782e, 0.24).fillEllipse(x, y, w, 12);
+        floor.lineStyle(1, 0xffb75c, 0.35).strokeEllipse(x, y, w, 12);
+      });
+      return;
     }
+
+    // Neon center: wet purple street slabs with magenta/cyan reflections and a manhole.
+    [54, 112, 170].forEach((offset, index) => {
+      const y = planeTop + offset;
+      if (y < HEIGHT) {
+        floor.lineStyle(2, 0x211c28, 0.82).lineBetween(0, y, WORLD_WIDTH, y);
+        floor.lineStyle(1, 0xc3aebe, 0.3).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
+      }
+    });
+    for (let x = -16; x < WORLD_WIDTH + 30; x += 138) {
+      const lean = Math.round(((Math.floor(x / 138) % 2) - 0.5) * 30);
+      floor.lineStyle(2, 0x29222f, 0.78).lineBetween(x, planeTop + 14, x + lean, HEIGHT);
+      floor.lineStyle(1, 0xc1aab8, 0.22).lineBetween(x + 3, planeTop + 16, x + lean + 3, HEIGHT);
+    }
+    [[185, planeTop + 70, 118], [620, planeTop + 118, 142], [1090, planeTop + 82, 110]].forEach(([x, y, w], i) => {
+      floor.fillStyle(i % 2 ? 0x187d9c : 0xc42f66, 0.27).fillEllipse(x, y, w, 11);
+      floor.lineStyle(1, i % 2 ? 0x42c7e4 : 0xf36a9c, 0.42).strokeEllipse(x, y, w, 11);
+    });
+    floor.fillStyle(0x25212a, 0.95).fillEllipse(1200, planeTop + 144, 82, 28);
+    floor.lineStyle(3, 0xaaa0a8, 0.72).strokeEllipse(1200, planeTop + 144, 82, 28);
+    floor.lineStyle(1, 0x151219, 0.9).lineBetween(1164, planeTop + 144, 1236, planeTop + 144);
   }
 
   /** Swaps a full comic-book illustrated backdrop every three waves.
