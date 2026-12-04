@@ -224,36 +224,37 @@ class BadCityScene extends Phaser.Scene {
     const isMetro = district === 2;
     const isPort = district === 1;
     const isBurning = district === 3;
-    const base = isMetro ? 0x48404a : isPort ? 0x34343a : isBurning ? 0x1b1115 : 0x17131a;
-    const top = isMetro ? 0xb5a6a0 : isPort ? 0x77747a : isBurning ? 0x57202a : 0x30202a;
+    // Light concrete pavement, closer to a classic arcade street than a dark slab.
+    const base = isMetro ? 0x777174 : isPort ? 0x68666a : isBurning ? 0x655052 : 0x71676a;
+    const top = isMetro ? 0xbeb1a6 : isPort ? 0xa99a8a : isBurning ? 0xa56a5e : 0xb09a91;
 
-    // Deep foreground fighting surface: this is scenery only. The physical ground
-    // and all character positions remain on GROUND_TOP.
-    const planeTop = 410;
-    floor.fillStyle(base, 0.96).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
-    floor.fillStyle(top, 0.78).fillRect(0, planeTop, WORLD_WIDTH, 9);
-    floor.lineStyle(6, 0x100a10, 1).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
-    floor.lineStyle(3, isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe34458, 0.95)
-      .lineBetween(0, planeTop + 3, WORLD_WIDTH, planeTop + 3);
+    // The drawn pavement is scenery only; the physical ground and characters stay put.
+    const planeTop = 396;
+    floor.fillStyle(base, 0.99).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
+    floor.fillStyle(top, 0.96).fillRect(0, planeTop, WORLD_WIDTH, 13);
+    floor.fillStyle(0x342b31, 0.9).fillRect(0, planeTop + 13, WORLD_WIDTH, 4);
+    floor.lineStyle(4, 0x1e171e, 0.96).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
+    floor.lineStyle(2, isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe7bd86, 0.92)
+      .lineBetween(0, planeTop + 2, WORLD_WIDTH, planeTop + 2);
 
-    // Receding cross-joints make the ground read as a broad plane, not a narrow strip.
-    const depthRows = [32, 66, 108, 158];
+    // Broad stone slabs with visible grout and a lighter upper edge.
+    const depthRows = [42, 91, 147];
     depthRows.forEach((offset, index) => {
       const y = planeTop + offset;
       if (y < HEIGHT) {
-        floor.lineStyle(index === 0 ? 2 : 1, 0x100a10, index === 0 ? 0.72 : 0.55)
+        floor.lineStyle(index === 0 ? 2 : 1, 0x30272d, index === 0 ? 0.72 : 0.58)
           .lineBetween(0, y, WORLD_WIDTH, y);
-        floor.lineStyle(1, 0xf1d6bd, 0.13).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
+        floor.lineStyle(1, 0xe1cfc0, 0.32).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
       }
     });
 
-    // Long seams spread slightly toward the foreground to suggest perspective.
-    for (let x = 0; x <= WORLD_WIDTH; x += 150) {
-      const offset = Math.round(((x % 300) / 300 - 0.5) * 22);
-      floor.lineStyle(2, 0x0d0a10, 0.58);
-      floor.lineBetween(x - offset, planeTop + 10, x + offset, HEIGHT);
-      floor.lineStyle(1, 0xd6c4b8, 0.15);
-      floor.lineBetween(x - offset + 3, planeTop + 12, x + offset + 3, HEIGHT);
+    // Perspective joints widen toward the foreground, like the reference pavement.
+    for (let x = -20; x <= WORLD_WIDTH + 40; x += 138) {
+      const offset = Math.round(((x % 276) / 276 - 0.5) * 34);
+      floor.lineStyle(2, 0x352c32, 0.7);
+      floor.lineBetween(x - offset, planeTop + 14, x + offset, HEIGHT);
+      floor.lineStyle(1, 0xe2d0c0, 0.23);
+      floor.lineBetween(x - offset + 3, planeTop + 16, x + offset + 3, HEIGHT);
     }
 
     if (isMetro) {
@@ -339,7 +340,8 @@ class BadCityScene extends Phaser.Scene {
     this.districtLayer = this.add
       .image(WORLD_WIDTH / 2, sceneryCenterY, scene.key)
       .setCrop(cropX, cropY, cropWidth, cropHeight)
-      .setDisplaySize(WORLD_WIDTH, HEIGHT)
+      // Phaser scales the original source frame, so compensate for the cropped area.
+      .setScale(WORLD_WIDTH / cropWidth, HEIGHT / cropHeight)
       .setDepth(-30);
 
     // Very subtle tone layer keeps the characters legible without flattening the artwork.
