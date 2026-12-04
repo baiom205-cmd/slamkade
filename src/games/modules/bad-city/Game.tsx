@@ -162,7 +162,7 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("district-neon", `${root}backgrounds/district-neon.jpg`);
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
-    this.load.image("district-burning", `${root}backgrounds/district-burning.jpg`);
+    this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
   }
 
   create() {
@@ -369,14 +369,14 @@ class BadCityScene extends Phaser.Scene {
       { key: "district-neon", name: "CENTRO NEON" },
       { key: "district-port", name: "PORTO INDUSTRIALE" },
       { key: "district-underground", name: "SOTTERRANEI" },
-      { key: "district-burning", name: "DISTRETTO IN FIAMME" },
+      { key: "district-park", name: "PARCO NOTTURNO" },
     ];
     const scene = scenes[district];
 
     // The source backdrops are ultra-wide panoramas. Crop them to the compact
     // stage aspect ratio before scaling, so details stay crisp instead of being
     // stretched across a 2,600px level.
-    const sceneryCenterY = HEIGHT / 2 - 24;
+    const sceneryCenterY = HEIGHT / 2;
     const source = this.textures.get(scene.key).getSourceImage();
     const sourceWidth = source.width;
     const sourceHeight = source.height;
@@ -398,7 +398,9 @@ class BadCityScene extends Phaser.Scene {
     this.districtOverlay = this.add
       .rectangle(WORLD_WIDTH / 2, sceneryCenterY, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
       .setDepth(-29);
-    this.createFightPlane(district);
+    // Neon, metro and park backgrounds already contain their complete walkable pavement.
+    // Keep the drawn industrial dock floor only for the existing port panorama.
+    if (district === 1) this.createFightPlane(district);
 
     const label = this.add.text(WIDTH / 2, 116, `DISTRETTO ${district + 1} · ${scene.name}`, {
       fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff",
