@@ -159,6 +159,7 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
     [1, 2, 3, 4].forEach((frame) => {
       this.load.image(`boss-walk-${frame}`, `${root}bosses/il-sindaco-walk-${frame}.png`);
+      this.load.image(`boss-idle-${frame}`, `${root}bosses/il-sindaco-idle-${frame}.png`);
     });
     this.load.image("district-neon", `${root}backgrounds/district-neon.jpg`);
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
@@ -418,6 +419,12 @@ class BadCityScene extends Phaser.Scene {
       key: "boss-walk",
       frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-walk-${frame}` })),
       frameRate: 7,
+      repeat: -1,
+    });
+    this.anims.create({
+      key: "boss-idle",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-idle-${frame}` })),
+      frameRate: 3,
       repeat: -1,
     });
   }
@@ -688,6 +695,16 @@ class BadCityScene extends Phaser.Scene {
     const baseScale = enemy.bossBaseScale ?? 0.385;
     visual.setTexture("boss-sindaco");
     visual.setPosition(enemy.x, enemy.y).setAngle(0).setScale(baseScale).setAlpha(1).clearTint();
+  }
+
+  private playBossIdleAnimation(enemy: EnemySprite) {
+    const visual = enemy.bossVisual;
+    if (!visual?.active || visual.anims.currentAnim?.key === "boss-idle") return;
+    this.tweens.killTweensOf(visual);
+    const baseScale = enemy.bossBaseScale ?? 0.385;
+    visual.setTexture("boss-sindaco").setAngle(0).setScale(baseScale);
+    visual.setPosition(enemy.x, enemy.y);
+    visual.play("boss-idle");
   }
 
   private clearEnemyAlert(enemy: EnemySprite) {
@@ -1082,8 +1099,9 @@ class BadCityScene extends Phaser.Scene {
             enemy.bossVisual.play("boss-walk");
           }
           enemy.bossVisual.setPosition(enemy.x, enemy.y);
-        } else if (enemy.bossVisual.anims.currentAnim?.key === "boss-walk") {
-          this.setBossIdlePose(enemy);
+        } else {
+          this.playBossIdleAnimation(enemy);
+          enemy.bossVisual.setPosition(enemy.x, enemy.y);
         }
       }
 
