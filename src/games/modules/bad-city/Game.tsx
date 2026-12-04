@@ -48,8 +48,8 @@ const HEIGHT = 540;
 const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
 const GROUND_TOP = 490; // shared baseline moved 24px toward the foreground, into the road
 const HERO_SCALE = 0.31;
-const CHARACTER_VISUAL_BOOST = 1.18; // enlarge fighters without enlarging their world-space hitboxes
-const BOSS_VISUAL_BOOST = 1.10;
+const CHARACTER_VISUAL_BOOST = 1.28; // slightly larger foreground fighters; world-space hitboxes stay unchanged
+const BOSS_VISUAL_BOOST = 1.16;
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -188,7 +188,7 @@ class BadCityScene extends Phaser.Scene {
     );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
-    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 2, 104, 17, 0x000000, 0.92).setDepth(7).setVisible(false);
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 16, 113, 18, 0x000000, 0.92).setDepth(7).setVisible(false);
     this.hero.setVisible(false);
     this.hero.body.enable = false;
 
@@ -592,7 +592,7 @@ class BadCityScene extends Phaser.Scene {
     this.specialCharge = 0;
     this.comboText?.setVisible(false);
     this.hero.setPosition(170, GROUND_TOP - 1).setVelocity(0, 0).setAlpha(1).setVisible(true);
-    this.heroShadow?.setPosition(170, GROUND_TOP + 3).setVisible(true);
+    this.heroShadow?.setPosition(170, GROUND_TOP + 16).setVisible(true);
     this.hero.clearTint();
     this.hero.body.enable = true;
     this.hero.play("hero-idle", true);
@@ -679,7 +679,7 @@ class BadCityScene extends Phaser.Scene {
       );
       this.playEnemyAnimation(enemy, "walk", true);
     }
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 156 : 87, boss ? 20 : 15, 0x000000, 0.90).setDepth(7);
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 16, boss ? 165 : 95, boss ? 21 : 17, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
@@ -1020,7 +1020,7 @@ class BadCityScene extends Phaser.Scene {
       const verticalDistance = Math.abs(this.hero.y - enemy.y);
       enemy.setFlipX(dx < 0);
       enemy.setDepth(18 + enemy.y * 0.001);
-      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 3);
+      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 16);
       enemy.healthBar.clear();
 
       if (enemy.kind === "boss" && !enemy.phaseTwo && enemy.hp / enemy.maxHp <= 0.5) {
@@ -1214,7 +1214,7 @@ class BadCityScene extends Phaser.Scene {
     }
 
     if (this.hero.y > HEIGHT + 140) this.damagePlayer(100, time);
-    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 3).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
+    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 16).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
     if (time > this.comboExpiresAt && this.comboCount > 0) {
       this.comboCount = 0;
       this.comboText?.setVisible(false);
