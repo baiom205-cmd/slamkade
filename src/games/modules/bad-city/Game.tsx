@@ -975,6 +975,7 @@ class BadCityScene extends Phaser.Scene {
   }
 
   update(time: number, _delta: number) {
+    void _delta; // Phaser supplies frame delta; current game timing uses the absolute timestamp.
     if (!this.started || this.ended) return;
     if (this.transitioning) return;
 
@@ -1050,7 +1051,7 @@ class BadCityScene extends Phaser.Scene {
         const barWidth = 56;
         const barY = enemy.y - enemy.displayHeight * 0.86;
         enemy.healthBar.fillStyle(0x160a0e, 0.9).fillRoundedRect(enemy.x - barWidth / 2, barY, barWidth, 7, 3);
-        enemy.healthBar.fillStyle(enemy.kind === "boss" ? (enemy.phaseTwo ? 0xff7438 : 0xe52643) : 0xe58a3d, 1)
+        enemy.healthBar.fillStyle(0xe58a3d, 1)
           .fillRoundedRect(enemy.x - barWidth / 2 + 2, barY + 2, Math.max(0, (barWidth - 4) * (enemy.hp / enemy.maxHp)), 3, 2);
       }
 
@@ -1224,6 +1225,7 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private completeWave(time: number) {
+    void time; // Wave completion uses scene state; no timestamp is needed here.
     if (this.transitioning) return;
     this.hideBossWarning();
     this.transitioning = true;
