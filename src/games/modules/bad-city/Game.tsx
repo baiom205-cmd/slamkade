@@ -226,35 +226,54 @@ class BadCityScene extends Phaser.Scene {
     const isBurning = district === 3;
     const base = isMetro ? 0x48404a : isPort ? 0x34343a : isBurning ? 0x1b1115 : 0x17131a;
     const top = isMetro ? 0xb5a6a0 : isPort ? 0x77747a : isBurning ? 0x57202a : 0x30202a;
-    const accent = isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe34458;
 
-    floor.fillStyle(base, isMetro ? 0.92 : 0.84).fillRect(0, GROUND_TOP, WORLD_WIDTH, HEIGHT - GROUND_TOP);
-    floor.fillStyle(top, 0.72).fillRect(0, GROUND_TOP, WORLD_WIDTH, 8);
-    floor.lineStyle(6, 0x100a10, 1).lineBetween(0, GROUND_TOP, WORLD_WIDTH, GROUND_TOP);
-    floor.lineStyle(3, accent, 0.95).lineBetween(0, GROUND_TOP + 3, WORLD_WIDTH, GROUND_TOP + 3);
+    // Deep foreground fighting surface: this is scenery only. The physical ground
+    // and all character positions remain on GROUND_TOP.
+    const planeTop = 410;
+    floor.fillStyle(base, 0.96).fillRect(0, planeTop, WORLD_WIDTH, HEIGHT - planeTop);
+    floor.fillStyle(top, 0.78).fillRect(0, planeTop, WORLD_WIDTH, 9);
+    floor.lineStyle(6, 0x100a10, 1).lineBetween(0, planeTop, WORLD_WIDTH, planeTop);
+    floor.lineStyle(3, isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe34458, 0.95)
+      .lineBetween(0, planeTop + 3, WORLD_WIDTH, planeTop + 3);
+
+    // Receding cross-joints make the ground read as a broad plane, not a narrow strip.
+    const depthRows = [32, 66, 108, 158];
+    depthRows.forEach((offset, index) => {
+      const y = planeTop + offset;
+      if (y < HEIGHT) {
+        floor.lineStyle(index === 0 ? 2 : 1, 0x100a10, index === 0 ? 0.72 : 0.55)
+          .lineBetween(0, y, WORLD_WIDTH, y);
+        floor.lineStyle(1, 0xf1d6bd, 0.13).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
+      }
+    });
+
+    // Long seams spread slightly toward the foreground to suggest perspective.
+    for (let x = 0; x <= WORLD_WIDTH; x += 150) {
+      const offset = Math.round(((x % 300) / 300 - 0.5) * 22);
+      floor.lineStyle(2, 0x0d0a10, 0.58);
+      floor.lineBetween(x - offset, planeTop + 10, x + offset, HEIGHT);
+      floor.lineStyle(1, 0xd6c4b8, 0.15);
+      floor.lineBetween(x - offset + 3, planeTop + 12, x + offset + 3, HEIGHT);
+    }
 
     if (isMetro) {
-      // Subway platform: yellow tactile safety edge, large stone tiles and reflections.
-      floor.fillStyle(0xf0b83f, 0.96).fillRect(0, GROUND_TOP + 8, WORLD_WIDTH, 7);
-      floor.lineStyle(2, 0x221923, 0.95).lineBetween(0, GROUND_TOP + 16, WORLD_WIDTH, GROUND_TOP + 16);
+      // Subway foreground: yellow tactile strip at the far edge, then widening stone tiles.
+      floor.fillStyle(0xf0b83f, 0.98).fillRect(0, planeTop + 9, WORLD_WIDTH, 8);
+      floor.lineStyle(2, 0x221923, 0.95).lineBetween(0, planeTop + 18, WORLD_WIDTH, planeTop + 18);
       for (let x = 0; x <= WORLD_WIDTH; x += 92) {
-        floor.lineStyle(2, 0x17131b, 0.82).lineBetween(x, GROUND_TOP + 18, x + 8, HEIGHT);
-        floor.lineStyle(1, 0xc3b3aa, 0.25).lineBetween(x + 3, GROUND_TOP + 20, x + 3, HEIGHT);
+        floor.lineStyle(2, 0x17131b, 0.82).lineBetween(x, planeTop + 19, x + 12, HEIGHT);
+        floor.lineStyle(1, 0xc3b3aa, 0.25).lineBetween(x + 3, planeTop + 21, x + 15, HEIGHT);
       }
-      for (let y = GROUND_TOP + 34; y < HEIGHT; y += 34) {
-        floor.lineStyle(1, 0x17131b, 0.70).lineBetween(0, y, WORLD_WIDTH, y);
-        floor.lineStyle(1, 0xe7d2c4, 0.17).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-      }
-      [[210, GROUND_TOP + 54, 132], [780, GROUND_TOP + 63, 104], [1440, GROUND_TOP + 48, 150], [2180, GROUND_TOP + 62, 120]].forEach(([x,y,w],i) => {
+      [[210, planeTop + 54, 132], [780, planeTop + 82, 104], [1440, planeTop + 112, 150], [2180, planeTop + 138, 120]].forEach(([x, y, w], i) => {
         floor.fillStyle(i % 2 ? 0x2b6f83 : 0xa53c55, 0.18).fillEllipse(x, y, w, 9);
         floor.lineStyle(1, 0xf4d9b4, 0.28).strokeEllipse(x, y, w, 9);
       });
       return;
     }
 
-    // Street/dock concrete: inked seams, cracks, safety paint and wet reflections.
+    // Street/dock concrete: cracks, safety dashes and wet reflections occupy the foreground.
     for (let x = 36; x < WORLD_WIDTH; x += 176) {
-      const y = GROUND_TOP + 24 + ((Math.floor(x / 176) % 3) * 12);
+      const y = planeTop + 38 + ((Math.floor(x / 176) % 3) * 19);
       floor.lineStyle(2, isPort ? 0x857a78 : 0x66505b, 0.72);
       floor.beginPath();
       floor.moveTo(x, y);
@@ -264,21 +283,22 @@ class BadCityScene extends Phaser.Scene {
       floor.lineTo(x + 67, y - 1);
       floor.strokePath();
       floor.lineStyle(1, 0x08070b, 0.9).lineBetween(x + 31, y - 3, x + 27, y + 10);
-      floor.lineStyle(1, accent, 0.42).lineBetween(x + 48, y + 2, x + 57, y + 12);
+      floor.lineStyle(1, isPort ? 0xd79b45 : 0xe34458, 0.42).lineBetween(x + 48, y + 2, x + 57, y + 12);
     }
     for (let x = 95; x < WORLD_WIDTH; x += isPort ? 330 : 420) {
-      floor.lineStyle(4, isPort ? 0xe0a44c : accent, 0.62).lineBetween(x, GROUND_TOP + 16, x + 52, GROUND_TOP + 16);
-      floor.lineStyle(2, 0x130c12, 0.95).lineBetween(x + 56, GROUND_TOP + 14, x + 68, GROUND_TOP + 19);
+      floor.lineStyle(4, isPort ? 0xe0a44c : isBurning ? 0xf15a35 : 0xe34458, 0.62)
+        .lineBetween(x, planeTop + 26, x + 52, planeTop + 26);
+      floor.lineStyle(2, 0x130c12, 0.95).lineBetween(x + 56, planeTop + 24, x + 68, planeTop + 29);
     }
-    [[170, GROUND_TOP + 58, 112], [690, GROUND_TOP + 72, 86], [1230, GROUND_TOP + 54, 128], [1880, GROUND_TOP + 68, 96], [2390, GROUND_TOP + 56, 118]].forEach(([x, y, width], index) => {
+    [[170, planeTop + 54, 112], [690, planeTop + 82, 86], [1230, planeTop + 66, 128], [1880, planeTop + 106, 96], [2390, planeTop + 126, 118]].forEach(([x, y, width], index) => {
       floor.fillStyle(index % 2 === 0 ? 0x9e2342 : 0x157b90, 0.22).fillEllipse(x, y, width, 9);
       floor.lineStyle(2, index % 2 === 0 ? 0xe83e5c : 0x36b8c5, 0.38).strokeEllipse(x, y, width, 9);
       floor.lineStyle(1, 0xffffff, 0.18).lineBetween(x - width * 0.32, y - 1, x + width * 0.18, y - 1);
     });
     if (isBurning) {
       for (let x = 140; x < WORLD_WIDTH; x += 620) {
-        floor.lineStyle(2, 0xf05a36, 0.52).lineBetween(x, GROUND_TOP + 35, x + 22, GROUND_TOP + 43);
-        floor.lineStyle(1, 0xffc15b, 0.38).lineBetween(x + 22, GROUND_TOP + 43, x + 37, GROUND_TOP + 39);
+        floor.lineStyle(2, 0xf05a36, 0.52).lineBetween(x, planeTop + 70, x + 22, planeTop + 78);
+        floor.lineStyle(1, 0xffc15b, 0.38).lineBetween(x + 22, planeTop + 78, x + 37, planeTop + 74);
       }
     }
   }
@@ -302,14 +322,16 @@ class BadCityScene extends Phaser.Scene {
     ];
     const scene = scenes[district];
 
+    // Lift the illustrated backdrop slightly to reveal a deeper foreground road plane.
+    const sceneryCenterY = HEIGHT / 2 - 24;
     this.districtLayer = this.add
-      .image(WORLD_WIDTH / 2, HEIGHT / 2, scene.key)
+      .image(WORLD_WIDTH / 2, sceneryCenterY, scene.key)
       .setDisplaySize(WORLD_WIDTH, HEIGHT)
       .setDepth(-30);
 
     // Very subtle tone layer keeps the characters legible without flattening the artwork.
     this.districtOverlay = this.add
-      .rectangle(WORLD_WIDTH / 2, HEIGHT / 2, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
+      .rectangle(WORLD_WIDTH / 2, sceneryCenterY, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
       .setDepth(-29);
     this.createFightPlane(district);
 
