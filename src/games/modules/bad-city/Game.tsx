@@ -348,11 +348,11 @@ class BadCityScene extends Phaser.Scene {
     this.anims.create({ key: "hero-hook", frames: [{ key: "hero-hook" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-kick", frames: [{ key: "hero-kick" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-guard", frames: [{ key: "hero-guard" }], frameRate: 1, repeat: -1 });
-    // Subtle guard footwork: alternate the neutral pose with the existing walk poses.
+    // Keep enemy idle poses steady; the walk cycle runs only while the enemy is moving.
     this.anims.create({
       key: "enemy-idle",
-      frames: [{ key: "enemy-idle" }, { key: "enemy-walk-1" }, { key: "enemy-idle" }, { key: "enemy-walk-2" }],
-      frameRate: 3,
+      frames: [{ key: "enemy-idle" }],
+      frameRate: 1,
       repeat: -1,
     });
     this.anims.create({
@@ -368,19 +368,14 @@ class BadCityScene extends Phaser.Scene {
     (["heavy", "agile", "armored"] as const).forEach((kind) => {
       this.anims.create({
         key: `enemy-${kind}-idle`,
-        frames: [
-          { key: `enemy-${kind}-idle` },
-          { key: `enemy-${kind}-walk-1` },
-          { key: `enemy-${kind}-idle` },
-          { key: `enemy-${kind}-walk-2` },
-        ],
-        frameRate: kind === "agile" ? 3.8 : kind === "heavy" ? 2.4 : 3,
+        frames: [{ key: `enemy-${kind}-idle` }],
+        frameRate: 1,
         repeat: -1,
       });
       this.anims.create({
         key: `enemy-${kind}-walk`,
         frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-${kind}-walk-${frame}` })),
-        frameRate: kind === "agile" ? 8 : kind === "heavy" ? 7 : 9,
+        frameRate: 9,
         repeat: -1,
       });
       this.anims.create({
@@ -400,7 +395,7 @@ class BadCityScene extends Phaser.Scene {
     this.anims.create({
       key: "boss-walk",
       frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-walk-${frame}` })),
-      frameRate: 7,
+      frameRate: 9,
       repeat: -1,
     });
     // Match the standard enemy idle behavior: one steady frame, not a breathing loop.
@@ -441,6 +436,14 @@ class BadCityScene extends Phaser.Scene {
   private playEnemyAnimation(enemy: EnemySprite, action: "idle" | "walk" | "attack" | "hit" | "fall", ignoreIfPlaying = false) {
     const key = this.enemyAnimationKey(enemy, action);
     if (key) enemy.play(key, ignoreIfPlaying);
+  }
+
+  // Smooth locomotion so enemies accelerate, brake and turn like the player instead of snapping.
+  private moveEnemySmoothly(enemy: EnemySprite, targetVelocityX: number, targetAngle: number, delta: number) {
+    const frameMs = Phaser.Math.Clamp(delta, 1, 40);
+    const blend = 1 - Math.exp(-frameMs / 70);
+    enemy.setVelocityX(Phaser.Math.Linear(enemy.body.velocity.x, targetVelocityX, blend));
+    enemy.setAngle(Phaser.Math.Linear(enemy.angle, targetAngle, blend));
   }
 
   private createHud() {
@@ -976,8 +979,7 @@ class BadCityScene extends Phaser.Scene {
     this.input.keyboard?.once("keydown-ENTER", restart);
   }
 
-  update(time: number, _delta: number) {
-    void _delta; // Phaser supplies frame delta; current game timing uses the absolute timestamp.
+  update(time: number, delta: number) {
     if (!this.started || this.ended) return;
     if (this.transitioning) return;
 
@@ -1085,7 +1087,7 @@ class BadCityScene extends Phaser.Scene {
       }
 
       if (enemy.state === "windup") {
-        enemy.setVelocityX(0);
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
         if (enemy.kind !== "boss" && enemy.alert) {
           enemy.alert.setPosition(enemy.x, enemy.y - enemy.displayHeight - 8);
           enemy.alert.setAlpha(0.55 + Math.abs(Math.sin(time / 65)) * 0.45);
@@ -1136,7 +1138,7 @@ class BadCityScene extends Phaser.Scene {
       }
 
       if (enemy.state === "recover") {
-        enemy.setVelocityX(0);
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         this.playEnemyAnimation(enemy, "idle", true);
@@ -1147,32 +1149,35 @@ class BadCityScene extends Phaser.Scene {
         enemy.state = "approach";
         const direction = Math.sign(dx) || 1;
         let pace = 1;
+        let targetAngle = 0;
         if (enemy.kind === "heavy") {
-          // The heavy advances with weight: a short push followed by a slower recovery step.
-          const stride = Math.sin((time + enemy.motionOffset) / 360);
-          pace = stride > 0 ? 1.18 : 0.58;
-          enemy.angle = -direction * (stride > 0 ? 2.4 : -1.2);
+          // Heavy footwork remains weighty but avoids abrupt speed surges.
+          const stride = Math.sin((time + enemy.motionOffset) / 430);
+          pace = 0.88 + stride * 0.08;
+          targetAngle = -direction * stride * 1.2;
         } else if (enemy.kind === "agile") {
-          // The agile fighter remains quick-footed, with a calmer and more deliberate approach.
-          const weave = Math.sin((time + enemy.motionOffset) / 340);
-          pace = 0.96 + weave * 0.04;
-          enemy.angle = weave * 0.9;
+          // Light, controlled footwork: a subtle weave without sudden velocity changes.
+          const weave = Math.sin((time + enemy.motionOffset) / 420);
+          pace = 0.96 + weave * 0.025;
+          targetAngle = weave * 0.55;
         } else if (enemy.kind === "armored") {
-          // The armored fighter keeps its center low and advances behind its guard.
-          const step = Math.sin((time + enemy.motionOffset) / 310);
-          pace = 0.82 + Math.max(0, step) * 0.18;
-          enemy.angle = step * 0.8;
-        } else {
-          enemy.angle = 0;
+          // The armored fighter advances with a slow, guarded transfer of weight.
+          const step = Math.sin((time + enemy.motionOffset) / 420);
+          pace = 0.91 + Math.max(0, step) * 0.08;
+          targetAngle = step * 0.5;
         }
-        enemy.setVelocityX(direction * enemy.speed * pace);
+        this.moveEnemySmoothly(enemy, direction * enemy.speed * pace, targetAngle, delta);
         const walkKey = this.enemyAnimationKey(enemy, "walk");
         if (walkKey && enemy.anims.currentAnim?.key !== walkKey) this.playEnemyAnimation(enemy, "walk", true);
       } else {
-        enemy.setVelocityX(0);
-        const idleKey = this.enemyAnimationKey(enemy, "idle");
-        if (idleKey && enemy.anims.currentAnim?.key !== idleKey) this.playEnemyAnimation(enemy, "idle", true);
-        enemy.angle = 0;
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
+        if (Math.abs(enemy.body.velocity.x) > 18) {
+          const walkKey = this.enemyAnimationKey(enemy, "walk");
+          if (walkKey && enemy.anims.currentAnim?.key !== walkKey) this.playEnemyAnimation(enemy, "walk", true);
+        } else {
+          const idleKey = this.enemyAnimationKey(enemy, "idle");
+          if (idleKey && enemy.anims.currentAnim?.key !== idleKey) this.playEnemyAnimation(enemy, "idle", true);
+        }
         if (time >= enemy.nextAttackAt) {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
