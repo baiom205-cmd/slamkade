@@ -45,7 +45,7 @@ type SaveData = {
 
 const WIDTH = 960;
 const HEIGHT = 540;
-const WORLD_WIDTH = 2600;
+const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
 const GROUND_TOP = 490; // shared baseline moved 24px toward the foreground, into the road
 const HERO_SCALE = 0.31;
 const HERO_BODY_WIDTH = 118;
@@ -322,10 +322,23 @@ class BadCityScene extends Phaser.Scene {
     ];
     const scene = scenes[district];
 
-    // Lift the illustrated backdrop slightly to reveal a deeper foreground road plane.
+    // The source backdrops are ultra-wide panoramas. Crop them to the compact
+    // stage aspect ratio before scaling, so details stay crisp instead of being
+    // stretched across a 2,600px level.
     const sceneryCenterY = HEIGHT / 2 - 24;
+    const source = this.textures.get(scene.key).getSourceImage();
+    const sourceWidth = source.width;
+    const sourceHeight = source.height;
+    const stageAspect = WORLD_WIDTH / HEIGHT;
+    const sourceAspect = sourceWidth / sourceHeight;
+    const cropWidth = sourceAspect > stageAspect ? sourceHeight * stageAspect : sourceWidth;
+    const cropHeight = sourceAspect > stageAspect ? sourceHeight : sourceWidth / stageAspect;
+    const cropX = (sourceWidth - cropWidth) / 2;
+    const cropY = (sourceHeight - cropHeight) / 2;
+
     this.districtLayer = this.add
       .image(WORLD_WIDTH / 2, sceneryCenterY, scene.key)
+      .setCrop(cropX, cropY, cropWidth, cropHeight)
       .setDisplaySize(WORLD_WIDTH, HEIGHT)
       .setDepth(-30);
 
