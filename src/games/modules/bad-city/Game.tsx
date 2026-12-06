@@ -177,7 +177,9 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
     this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
-    this.load.image("victory-couple", `${root}special-events/victory-couple.png`);
+    // Keep the older image as a fallback until the high-resolution art is added to the branch.
+    this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
+    this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
   }
 
@@ -1023,7 +1025,8 @@ class BadCityScene extends Phaser.Scene {
 
     const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.82).setScrollFactor(0).setAlpha(0);
     const frame = this.add.rectangle(190, 274, 316, 474, 0x120a18, 1).setStrokeStyle(4, 0xff3d91, 1).setScrollFactor(0);
-    const art = this.add.image(135, 274, "victory-couple").setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0);
+    const victoryTexture = this.textures.exists("victory-couple-hd") ? "victory-couple-hd" : "victory-couple";
+    const art = this.add.image(135, 274, victoryTexture).setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0);
     this.victoryGirl = art;
 
     const title = this.add.text(690, 92, "IL VERO", {
@@ -1061,10 +1064,10 @@ class BadCityScene extends Phaser.Scene {
 
     const overlay = this.add.container(0, 0, overlayItems).setScrollFactor(0).setDepth(1500);
     this.victoryOverlay = overlay;
+    const heart = this.add.text(190, 42, "♥", { fontFamily: "Arial Black, Arial, sans-serif", fontSize: "40px", color: "#ff3d91", stroke: "#2b0717", strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    overlay.add(heart);
     this.tweens.add({ targets: shade, alpha: 1, duration: 220, ease: "Sine.easeOut" });
     this.tweens.add({ targets: art, x: 190, alpha: 1, scaleX: art.scaleX * 1.035, scaleY: art.scaleY * 1.035, duration: 620, ease: "Back.easeOut" });
-    const heart = this.add.text(190, 42, "♥", { fontFamily: "Arial Black, Arial, sans-serif", fontSize: "40px", color: "#ff3d91", stroke: "#2b0717", strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(1501).setAlpha(0);
-    overlayItems.push(heart);
     this.tweens.add({ targets: heart, alpha: 1, y: 30, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: [title, title2], alpha: 1, duration: 460, ease: "Back.easeOut" });
 
