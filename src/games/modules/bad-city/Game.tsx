@@ -1223,7 +1223,7 @@ class BadCityScene extends Phaser.Scene {
     car.x += this.trafficDirection * 1580 * (frameDelta / 1000);
     car.y = GROUND_TOP - 3 + Math.sin(time / 38) * 2.4;
     car.setAngle(this.trafficDirection * (1.3 + Math.sin(time / 62) * 1.8));
-    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.018;
+    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.05;
     this.trafficWheels.forEach((wheel, index) => {
       const xRatio = index === 0 ? -0.05 : 0.285;
       wheel.x = car.x + (car.flipX ? -1 : 1) * car.displayWidth * xRatio;
