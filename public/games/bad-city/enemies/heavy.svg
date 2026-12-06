@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640">
+<defs>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f4c69b"/><stop offset=".55" stop-color="#c98560"/><stop offset="1" stop-color="#854638"/></linearGradient>
+ <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#743b35"/><stop offset=".48" stop-color="#3a2024"/><stop offset="1" stop-color="#171920"/></linearGradient>
+ <linearGradient id="pants" x2="0" y2="1"><stop stop-color="#66715b"/><stop offset="1" stop-color="#252e2b"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#e0b56d"/><stop offset=".45" stop-color="#8f653e"/><stop offset="1" stop-color="#40302a"/></linearGradient>
+ <linearGradient id="boot" x2="0" y2="1"><stop stop-color="#3c3438"/><stop offset="1" stop-color="#111318"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="240" cy="615" rx="137" ry="17" fill="#000" opacity=".55" filter="url(#blur)"/>
+<g stroke="#0c0b10" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+ <!-- legs and boots -->
+ <path fill="url(#pants)" d="M157 408L214 414 211 535 188 577 128 572 140 511Z"/>
+ <path fill="url(#pants)" d="M230 414L302 401 323 520 308 575 251 576 240 510Z"/>
+ <path fill="#3c4840" stroke-width="8" d="M145 490L203 499 195 539 137 531Z"/>
+ <path fill="#3c4840" stroke-width="8" d="M255 491L314 486 320 529 263 539Z"/>
+ <path fill="url(#boot)" d="M135 548L193 548 208 594Q210 614 178 618L103 612Q91 602 115 573Z"/>
+ <path fill="url(#boot)" d="M260 550L314 548 366 586Q377 608 345 616L271 615 244 591Z"/>
+ <path fill="none" stroke="#a57d53" stroke-width="6" d="M117 594L184 600M281 595L350 601"/>
+ <path fill="none" stroke="#8c9a83" stroke-width="5" d="M155 456L188 461M264 454L298 450"/>
+ <!-- left arm -->
+ <path fill="url(#skin)" d="M151 180Q119 178 105 221L77 311Q69 345 100 359L137 350 177 255Z"/>
+ <path fill="url(#coat)" d="M103 311Q76 319 78 355L69 393Q74 424 112 428L151 393 147 342Z"/>
+ <path fill="url(#skin)" d="M83 379Q58 385 65 416L87 446Q108 460 130 438L143 409 119 382Z"/>
+ <path fill="#211e22" d="M71 416L111 412 133 438 113 464 77 454 57 437Z"/>
+ <path fill="none" stroke="#d3a26e" stroke-width="7" d="M84 433L112 447"/>
+ <!-- right arm -->
+ <path fill="url(#skin)" d="M310 178Q346 180 362 220L396 302Q405 338 372 354L338 343 290 252Z"/>
+ <path fill="url(#coat)" d="M350 304Q382 310 388 347L408 386Q407 418 370 429L327 396 315 346Z"/>
+ <path fill="url(#skin)" d="M383 378Q409 378 416 405L409 444Q394 467 366 450L349 421 365 390Z"/>
+ <path fill="#211e22" d="M376 414L418 411 435 440 414 463 378 456 359 438Z"/>
+ <path fill="none" stroke="#d3a26e" stroke-width="7" d="M386 436L414 447"/>
+ <!-- torso jacket -->
+ <path fill="url(#coat)" d="M151 171L190 145 236 163 280 143 327 178 340 318 303 386 245 415 174 386 137 316Z"/>
+ <path fill="#a8493e" stroke-width="7" d="M154 193L190 169 213 189 185 333 151 343Z"/>
+ <path fill="#25252d" stroke-width="7" d="M325 190L293 169 270 190 300 337 332 344Z"/>
+ <path fill="#d5aa64" stroke-width="6" d="M188 184L237 207 286 181 298 326 244 365 174 326Z"/>
+ <path fill="#34313a" stroke-width="7" d="M203 202L238 222 273 202 286 312 243 341 194 313Z"/>
+ <path fill="none" stroke="#e8c27e" stroke-width="6" d="M185 216L202 333M292 214L278 332M238 224L241 342"/>
+ <path fill="#a8493e" stroke-width="5" d="M178 244L210 255 202 270 174 260ZM270 255L305 242 310 260 278 273Z"/>
+ <!-- shoulder plates -->
+ <path fill="url(#metal)" d="M138 169L178 139 209 162 198 201 163 211 132 193Z"/>
+ <path fill="url(#metal)" d="M285 159L318 139 352 166 351 195 316 211 285 193Z"/>
+ <path fill="none" stroke="#f5d69c" stroke-width="5" d="M151 170L177 151 194 166M300 166L319 151 337 172"/>
+ <!-- belt and buckle -->
+ <path fill="#15171d" d="M166 365L302 359 311 400 244 421 166 398Z"/>
+ <path fill="url(#metal)" stroke-width="7" d="M218 373L265 371 269 401 218 407Z"/>
+ <path fill="#2b2223" stroke-width="4" d="M228 380L257 379 257 396 228 397Z"/>
+ <!-- neck and head -->
+ <path fill="url(#skin)" d="M204 126L207 166 242 187 278 160 273 119Z"/>
+ <path fill="url(#skin)" d="M190 99Q193 49 243 43Q294 47 300 104L286 151 244 178 205 151Z"/>
+ <path fill="#19171a" d="M184 105Q184 41 240 34Q299 38 310 99L291 88 273 95 251 77 226 94 204 84Z"/>
+ <path fill="#382025" d="M200 119Q220 104 239 114L232 130 207 134Z"/>
+ <path fill="#382025" d="M252 113Q273 103 291 120L282 135 257 130Z"/>
+ <path fill="#171419" d="M211 147Q241 158 276 140L267 160Q242 178 220 159Z"/>
+ <path fill="none" stroke="#f0c49a" stroke-width="5" d="M204 105L222 100M260 99L280 106"/>
+ <path fill="none" stroke="#6e342e" stroke-width="5" d="M281 124L292 140"/>
+ <!-- scars, seams and insignia -->
+ <path fill="none" stroke="#f3d9ad" stroke-width="4" d="M184 229L198 247M287 228L276 246M227 278L255 290"/>
+ <path fill="#dba85a" stroke-width="4" d="M233 239L246 246 239 262 226 255Z"/>
+ <path fill="none" stroke="#e6b76e" stroke-width="5" d="M150 343L181 359M302 345L326 330"/>
+</g></svg>

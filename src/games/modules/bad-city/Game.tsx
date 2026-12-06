@@ -15,14 +15,15 @@ type TouchState = {
   hook: boolean;
 };
 
-type EnemyKind = "thug" | "heavy" | "boss";
+type EnemyKind = "thug" | "heavy" | "agile" | "armored" | "boss";
 type EnemyState = "approach" | "windup" | "charging" | "recover" | "hit" | "defeated";
-type EnemySprite = Phaser.Physics.Arcade.Sprite & {
+type EnemySprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body } & {
   hp: number;
   maxHp: number;
   kind: EnemyKind;
   nextAttackAt: number;
   speed: number;
+  motionOffset: number;
   state: EnemyState;
   stateUntil: number;
   shadow: Phaser.GameObjects.Ellipse;
@@ -44,9 +45,12 @@ type SaveData = {
 
 const WIDTH = 960;
 const HEIGHT = 540;
-const WORLD_WIDTH = 2600;
-const GROUND_TOP = 466; // shared baseline lowered to meet the visible platform/road in every district
+const WORLD_WIDTH = 1440; // compact stage: 1.5 viewport widths
+const GROUND_TOP = 455; // move fighters into the visual center of the illustrated street
 const HERO_SCALE = 0.31;
+const CHARACTER_VISUAL_BOOST = 1.70; // hero visual scale; world-space hitbox stays unchanged
+const ENEMY_VISUAL_BOOST = 1.80; // a small extra size increase for regular enemies
+const BOSS_VISUAL_BOOST = 1.30; // slightly smaller Mayor boss
 const HERO_BODY_WIDTH = 118;
 const HERO_BODY_HEIGHT = 340;
 const PLAYER_MAX_HEALTH = 130; // +30% vita iniziale rispetto alla V1
@@ -76,7 +80,7 @@ class BadCityScene extends Phaser.Scene {
   private touch: TouchState;
   private reportSave: (message: string) => void;
 
-  private hero!: Phaser.Physics.Arcade.Sprite;
+  private hero!: Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body };
   private heroShadow!: Phaser.GameObjects.Ellipse;
   private enemies!: Phaser.Physics.Arcade.Group;
   private ground!: Phaser.GameObjects.Rectangle;
@@ -98,6 +102,22 @@ class BadCityScene extends Phaser.Scene {
   private districtLayer?: Phaser.GameObjects.Image;
   private districtOverlay?: Phaser.GameObjects.Rectangle;
   private currentDistrict = -1;
+  private trafficCar?: Phaser.GameObjects.Image;
+  private trafficWheels: Phaser.GameObjects.Image[] = [];
+  private trafficWheelAngle = 0;
+  private trafficStreakNextAt = 0;
+  private trafficWarning?: Phaser.GameObjects.Container;
+  private victoryGirl?: Phaser.GameObjects.Image;
+  private trafficKills = 0;
+  private trafficThreshold = 6;
+  private trafficPending = false;
+  private trafficDirection: 1 | -1 = 1;
+  private trafficHitHero = false;
+  private trafficSmokeNextAt = 0;
+  private trafficCarEndX = 0;
+  private heroKnockedDownUntil = 0;
+  private celebrationActive = false;
+  private victoryOverlay?: Phaser.GameObjects.Container;
 
   private started = false;
   private ended = false;
@@ -142,17 +162,37 @@ class BadCityScene extends Phaser.Scene {
 
   preload() {
     const root = "/games/bad-city/";
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.error("[BAD CITY] Impossibile caricare asset:", file.key, file.url);
+    });
     ["idle", "walk-1", "walk-2", "walk-3", "guard", "punch", "hook", "kick"].forEach((frame) => {
       this.load.image(`hero-${frame}`, `${root}hero-${frame}.png`);
     });
-    ["idle", "walk-1", "walk-2", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+    ["idle", "walk-1", "walk-2", "walk-3", "walk-4", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
       this.load.image(`enemy-${frame}`, `${root}enemies/thug-${frame}.png`);
     });
-    this.load.image("boss-sindaco", `${root}bosses/il-sindaco.png`);
+    (["heavy", "agile", "armored"] as const).forEach((kind) => {
+      ["idle", "walk-1", "walk-2", "walk-3", "walk-4", "attack-1", "attack-2", "hit", "knockback", "defeated"].forEach((frame) => {
+        this.load.image(`enemy-${kind}-${frame}`, `${root}enemies/${kind}-${frame}.png`);
+      });
+    });
+    [1, 2, 3, 4].forEach((frame) => {
+      this.load.image(`boss-walk-${frame}`, `${root}bosses/il-sindaco-walk-${frame}.png`);
+      this.load.image(`boss-idle-${frame}`, `${root}bosses/il-sindaco-idle-${frame}.png`);
+      this.load.image(`boss-attack-${frame}`, `${root}bosses/il-sindaco-attack-${frame}.png`);
+    });
     this.load.image("district-neon", `${root}backgrounds/district-neon.jpg`);
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
-    this.load.image("district-burning", `${root}backgrounds/district-burning.jpg`);
+    this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
+    // Keep the older image as a fallback until the high-resolution art is added to the branch.
+    this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
+    this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
+    this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
+    this.load.image("old-driver-car-hd", `${root}special-events/old-driver-car-hd.png`);
+    this.load.image("old-driver-car-final", `${root}special-events/old-driver-car-final.webp`);
+    this.load.image("old-driver-wheel-rear", `${root}special-events/old-driver-wheel-rear.webp`);
+    this.load.image("old-driver-wheel-front", `${root}special-events/old-driver-wheel-front.webp`);
   }
 
   create() {
@@ -160,16 +200,23 @@ class BadCityScene extends Phaser.Scene {
     this.createDistrictScenery(1);
     this.createAnimations();
 
-    this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle");
-    this.hero.setScale(HERO_SCALE).setOrigin(0.5, 1);
+    this.hero = this.physics.add.sprite(170, GROUND_TOP - 1, "hero-idle") as Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.Body };
+    this.hero.setScale(HERO_SCALE * CHARACTER_VISUAL_BOOST).setOrigin(0.5, 1);
     this.hero.setCollideWorldBounds(true);
     this.hero.setBounce(0);
     this.hero.setDragX(900);
-    this.hero.body.setSize(HERO_BODY_WIDTH, HERO_BODY_HEIGHT);
-    this.hero.body.setOffset((444 - HERO_BODY_WIDTH) / 2, 444 - HERO_BODY_HEIGHT);
+    this.hero.body.setSize(
+      Math.round(HERO_BODY_WIDTH / CHARACTER_VISUAL_BOOST),
+      Math.round(HERO_BODY_HEIGHT / CHARACTER_VISUAL_BOOST),
+    );
+    // Keep the hero's world-space hitbox and floor contact unchanged as the art grows.
+    this.hero.body.setOffset(
+      (444 - HERO_BODY_WIDTH / CHARACTER_VISUAL_BOOST) / 2,
+      444 - (HERO_BODY_HEIGHT + 16) / CHARACTER_VISUAL_BOOST,
+    );
     this.hero.setDepth(20);
     this.hero.play("hero-idle");
-    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 2, 88, 14, 0x000000, 0.92).setDepth(7).setVisible(false);
+    this.heroShadow = this.add.ellipse(this.hero.x, GROUND_TOP + 4, 132, 21, 0x000000, 0.92).setDepth(7).setVisible(false);
     this.hero.setVisible(false);
     this.hero.body.enable = false;
 
@@ -205,72 +252,6 @@ class BadCityScene extends Phaser.Scene {
 
   /** Draw a comic fighting floor matched to the district, always at the same
    * physics baseline. This makes the characters visibly stand on a real surface. */
-  private createFightPlane(district: number) {
-    this.fightPlane?.destroy();
-    const floor = this.add.graphics().setDepth(4);
-    this.fightPlane = floor;
-
-    const isMetro = district === 2;
-    const isPort = district === 1;
-    const isBurning = district === 3;
-    const base = isMetro ? 0x48404a : isPort ? 0x34343a : isBurning ? 0x1b1115 : 0x17131a;
-    const top = isMetro ? 0xb5a6a0 : isPort ? 0x77747a : isBurning ? 0x57202a : 0x30202a;
-    const accent = isMetro ? 0xf1bd49 : isPort ? 0xd79b45 : isBurning ? 0xf15a35 : 0xe34458;
-
-    floor.fillStyle(base, isMetro ? 0.92 : 0.84).fillRect(0, GROUND_TOP, WORLD_WIDTH, HEIGHT - GROUND_TOP);
-    floor.fillStyle(top, 0.72).fillRect(0, GROUND_TOP, WORLD_WIDTH, 8);
-    floor.lineStyle(6, 0x100a10, 1).lineBetween(0, GROUND_TOP, WORLD_WIDTH, GROUND_TOP);
-    floor.lineStyle(3, accent, 0.95).lineBetween(0, GROUND_TOP + 3, WORLD_WIDTH, GROUND_TOP + 3);
-
-    if (isMetro) {
-      // Subway platform: yellow tactile safety edge, large stone tiles and reflections.
-      floor.fillStyle(0xf0b83f, 0.96).fillRect(0, GROUND_TOP + 8, WORLD_WIDTH, 7);
-      floor.lineStyle(2, 0x221923, 0.95).lineBetween(0, GROUND_TOP + 16, WORLD_WIDTH, GROUND_TOP + 16);
-      for (let x = 0; x <= WORLD_WIDTH; x += 92) {
-        floor.lineStyle(2, 0x17131b, 0.82).lineBetween(x, GROUND_TOP + 18, x + 8, HEIGHT);
-        floor.lineStyle(1, 0xc3b3aa, 0.25).lineBetween(x + 3, GROUND_TOP + 20, x + 3, HEIGHT);
-      }
-      for (let y = GROUND_TOP + 34; y < HEIGHT; y += 34) {
-        floor.lineStyle(1, 0x17131b, 0.70).lineBetween(0, y, WORLD_WIDTH, y);
-        floor.lineStyle(1, 0xe7d2c4, 0.17).lineBetween(0, y + 2, WORLD_WIDTH, y + 2);
-      }
-      [[210, GROUND_TOP + 54, 132], [780, GROUND_TOP + 63, 104], [1440, GROUND_TOP + 48, 150], [2180, GROUND_TOP + 62, 120]].forEach(([x,y,w],i) => {
-        floor.fillStyle(i % 2 ? 0x2b6f83 : 0xa53c55, 0.18).fillEllipse(x, y, w, 9);
-        floor.lineStyle(1, 0xf4d9b4, 0.28).strokeEllipse(x, y, w, 9);
-      });
-      return;
-    }
-
-    // Street/dock concrete: inked seams, cracks, safety paint and wet reflections.
-    for (let x = 36; x < WORLD_WIDTH; x += 176) {
-      const y = GROUND_TOP + 24 + ((Math.floor(x / 176) % 3) * 12);
-      floor.lineStyle(2, isPort ? 0x857a78 : 0x66505b, 0.72);
-      floor.beginPath();
-      floor.moveTo(x, y);
-      floor.lineTo(x + 19, y + 4);
-      floor.lineTo(x + 31, y - 3);
-      floor.lineTo(x + 48, y + 2);
-      floor.lineTo(x + 67, y - 1);
-      floor.strokePath();
-      floor.lineStyle(1, 0x08070b, 0.9).lineBetween(x + 31, y - 3, x + 27, y + 10);
-      floor.lineStyle(1, accent, 0.42).lineBetween(x + 48, y + 2, x + 57, y + 12);
-    }
-    for (let x = 95; x < WORLD_WIDTH; x += isPort ? 330 : 420) {
-      floor.lineStyle(4, isPort ? 0xe0a44c : accent, 0.62).lineBetween(x, GROUND_TOP + 16, x + 52, GROUND_TOP + 16);
-      floor.lineStyle(2, 0x130c12, 0.95).lineBetween(x + 56, GROUND_TOP + 14, x + 68, GROUND_TOP + 19);
-    }
-    [[170, GROUND_TOP + 58, 112], [690, GROUND_TOP + 72, 86], [1230, GROUND_TOP + 54, 128], [1880, GROUND_TOP + 68, 96], [2390, GROUND_TOP + 56, 118]].forEach(([x, y, width], index) => {
-      floor.fillStyle(index % 2 === 0 ? 0x9e2342 : 0x157b90, 0.22).fillEllipse(x, y, width, 9);
-      floor.lineStyle(2, index % 2 === 0 ? 0xe83e5c : 0x36b8c5, 0.38).strokeEllipse(x, y, width, 9);
-      floor.lineStyle(1, 0xffffff, 0.18).lineBetween(x - width * 0.32, y - 1, x + width * 0.18, y - 1);
-    });
-    if (isBurning) {
-      for (let x = 140; x < WORLD_WIDTH; x += 620) {
-        floor.lineStyle(2, 0xf05a36, 0.52).lineBetween(x, GROUND_TOP + 35, x + 22, GROUND_TOP + 43);
-        floor.lineStyle(1, 0xffc15b, 0.38).lineBetween(x + 22, GROUND_TOP + 43, x + 37, GROUND_TOP + 39);
-      }
-    }
-  }
 
   /** Swaps a full comic-book illustrated backdrop every three waves.
    * Only the background image changes: floor, characters, enemies, boss,
@@ -287,20 +268,39 @@ class BadCityScene extends Phaser.Scene {
       { key: "district-neon", name: "CENTRO NEON" },
       { key: "district-port", name: "PORTO INDUSTRIALE" },
       { key: "district-underground", name: "SOTTERRANEI" },
-      { key: "district-burning", name: "DISTRETTO IN FIAMME" },
+      { key: "district-park", name: "PARCO NOTTURNO" },
     ];
     const scene = scenes[district];
 
+    // The source backdrops are ultra-wide panoramas. Crop them to the compact
+    // stage aspect ratio before scaling, so details stay crisp instead of being
+    // stretched across a 2,600px level.
+    const sceneryCenterY = HEIGHT / 2;
+    const source = this.textures.get(scene.key).getSourceImage();
+    const sourceWidth = source.width;
+    const sourceHeight = source.height;
+    const stageAspect = WORLD_WIDTH / HEIGHT;
+    const sourceAspect = sourceWidth / sourceHeight;
+    const cropWidth = sourceAspect > stageAspect ? sourceHeight * stageAspect : sourceWidth;
+    const cropHeight = sourceAspect > stageAspect ? sourceHeight : sourceWidth / stageAspect;
+    const cropX = (sourceWidth - cropWidth) / 2;
+    const cropY = (sourceHeight - cropHeight) / 2;
+
     this.districtLayer = this.add
-      .image(WORLD_WIDTH / 2, HEIGHT / 2, scene.key)
-      .setDisplaySize(WORLD_WIDTH, HEIGHT)
+      .image(WORLD_WIDTH / 2, sceneryCenterY, scene.key)
+      .setCrop(cropX, cropY, cropWidth, cropHeight)
+      // Phaser scales the original source frame, so compensate for the cropped area.
+      .setScale(WORLD_WIDTH / cropWidth, HEIGHT / cropHeight)
       .setDepth(-30);
 
     // Very subtle tone layer keeps the characters legible without flattening the artwork.
     this.districtOverlay = this.add
-      .rectangle(WORLD_WIDTH / 2, HEIGHT / 2, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
+      .rectangle(WORLD_WIDTH / 2, sceneryCenterY, WORLD_WIDTH, HEIGHT, 0x08060c, 0.025)
       .setDepth(-29);
-    this.createFightPlane(district);
+    // All four illustrated backdrops include a complete walkable floor.
+    // Never draw a generic overlay over the artwork.
+    this.fightPlane?.destroy();
+    this.fightPlane = undefined;
 
     const label = this.add.text(WIDTH / 2, 116, `DISTRETTO ${district + 1} · ${scene.name}`, {
       fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff",
@@ -375,11 +375,102 @@ class BadCityScene extends Phaser.Scene {
     this.anims.create({ key: "hero-hook", frames: [{ key: "hero-hook" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-kick", frames: [{ key: "hero-kick" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "hero-guard", frames: [{ key: "hero-guard" }], frameRate: 1, repeat: -1 });
-    this.anims.create({ key: "enemy-idle", frames: [{ key: "enemy-idle" }], frameRate: 1, repeat: -1 });
-    this.anims.create({ key: "enemy-walk", frames: [{ key: "enemy-walk-1" }, { key: "enemy-walk-2" }], frameRate: 7, repeat: -1 });
+    // Keep enemy idle poses steady; the walk cycle runs only while the enemy is moving.
+    this.anims.create({
+      key: "enemy-idle",
+      frames: [{ key: "enemy-idle" }],
+      frameRate: 1,
+      repeat: -1,
+    });
+    this.anims.create({
+      key: "enemy-walk",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-walk-${frame}` })),
+      frameRate: 9,
+      repeat: -1,
+    });
     this.anims.create({ key: "enemy-attack", frames: [{ key: "enemy-attack-1" }, { key: "enemy-attack-2" }], frameRate: 9, repeat: 0 });
     this.anims.create({ key: "enemy-hit", frames: [{ key: "enemy-hit" }], frameRate: 1, repeat: 0 });
     this.anims.create({ key: "enemy-fall", frames: [{ key: "enemy-knockback" }, { key: "enemy-defeated" }], frameRate: 4, repeat: 0 });
+
+    (["heavy", "agile", "armored"] as const).forEach((kind) => {
+      this.anims.create({
+        key: `enemy-${kind}-idle`,
+        frames: [{ key: `enemy-${kind}-idle` }],
+        frameRate: 1,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: `enemy-${kind}-walk`,
+        frames: [1, 2, 3, 4].map((frame) => ({ key: `enemy-${kind}-walk-${frame}` })),
+        frameRate: 9,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: `enemy-${kind}-attack`,
+        frames: [{ key: `enemy-${kind}-attack-1` }, { key: `enemy-${kind}-attack-2` }],
+        frameRate: kind === "agile" ? 13 : kind === "heavy" ? 6 : 8,
+        repeat: 0,
+      });
+      this.anims.create({ key: `enemy-${kind}-hit`, frames: [{ key: `enemy-${kind}-hit` }], frameRate: 1, repeat: 0 });
+      this.anims.create({
+        key: `enemy-${kind}-fall`,
+        frames: [{ key: `enemy-${kind}-knockback` }, { key: `enemy-${kind}-defeated` }],
+        frameRate: 4,
+        repeat: 0,
+      });
+    });
+    this.anims.create({
+      key: "boss-walk",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-walk-${frame}` })),
+      frameRate: 9,
+      repeat: -1,
+    });
+    // Match the standard enemy idle behavior: one steady frame, not a breathing loop.
+    this.anims.create({
+      key: "boss-idle",
+      frames: [{ key: "boss-idle-1" }],
+      frameRate: 1,
+      repeat: -1,
+    });
+    this.anims.create({
+      key: "boss-charge",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-walk-${frame}` })),
+      frameRate: 12,
+      repeat: -1,
+    });
+    this.anims.create({
+      key: "boss-attack",
+      frames: [1, 2, 3, 4].map((frame) => ({ key: `boss-attack-${frame}` })),
+      frameRate: 8,
+      repeat: 0,
+    });
+    this.anims.create({
+      key: "boss-hit",
+      frames: [{ key: "boss-idle-3" }],
+      frameRate: 1,
+      repeat: 0,
+    });
+  }
+
+  private enemyAnimationKey(enemy: EnemySprite, action: "idle" | "walk" | "attack" | "hit" | "fall"): string | null {
+    if (enemy.kind === "boss") {
+      if (action === "fall") return null;
+      return `boss-${action}`;
+    }
+    return enemy.kind === "thug" ? `enemy-${action}` : `enemy-${enemy.kind}-${action}`;
+  }
+
+  private playEnemyAnimation(enemy: EnemySprite, action: "idle" | "walk" | "attack" | "hit" | "fall", ignoreIfPlaying = false) {
+    const key = this.enemyAnimationKey(enemy, action);
+    if (key) enemy.play(key, ignoreIfPlaying);
+  }
+
+  // Smooth locomotion so enemies accelerate, brake and turn like the player instead of snapping.
+  private moveEnemySmoothly(enemy: EnemySprite, targetVelocityX: number, targetAngle: number, delta: number) {
+    const frameMs = Phaser.Math.Clamp(delta, 1, 40);
+    const blend = 1 - Math.exp(-frameMs / 70);
+    enemy.setVelocityX(Phaser.Math.Linear(enemy.body.velocity.x, targetVelocityX, blend));
+    enemy.setAngle(Phaser.Math.Linear(enemy.angle, targetAngle, blend));
   }
 
   private createHud() {
@@ -429,10 +520,14 @@ class BadCityScene extends Phaser.Scene {
     const healthRatio = Phaser.Math.Clamp(this.health / PLAYER_MAX_HEALTH, 0, 1);
     this.hudGraphics.fillStyle(this.health > PLAYER_MAX_HEALTH * 0.35 ? 0x39c477 : 0xf04c54, 1).fillRoundedRect(22, 47, Math.max(0, 220 * healthRatio), 12, 3);
     this.healthText?.setText(`${Math.ceil(this.health)}/${PLAYER_MAX_HEALTH}`);
-    this.hudGraphics.fillStyle(0x170b10, 0.82).fillRoundedRect(18, 87, 174, 13, 4);
-    this.hudGraphics.lineStyle(1, 0x6d4651, 0.85).strokeRoundedRect(18, 87, 174, 13, 4);
-    this.hudGraphics.fillStyle(0x8e2548, 1).fillRoundedRect(22, 91, Math.max(0, 166 * (this.specialCharge / 100)), 5, 2);
-    this.specialLabel?.setText(`GANCIO SPECIALE  ${Math.round(this.specialCharge)}%`);
+    const chargeReady = this.specialCharge >= 100;
+    this.hudGraphics.fillStyle(0x09070c, 0.96).fillRoundedRect(16, 84, 252, 29, 7);
+    this.hudGraphics.lineStyle(2, chargeReady ? 0xffd84a : 0x8a354d, 0.98).strokeRoundedRect(16, 84, 252, 29, 7);
+    this.hudGraphics.fillStyle(0x29101d, 1).fillRoundedRect(22, 96, 238, 10, 4);
+    if (chargeReady) this.hudGraphics.fillStyle(0xffc928, 0.18).fillRoundedRect(20, 92, 242, 18, 6);
+    this.hudGraphics.fillStyle(chargeReady ? 0xffdf53 : 0xe63c68, 1).fillRoundedRect(24, 98, Math.max(0, 234 * (this.specialCharge / 100)), 6, 3);
+    for (let segment = 1; segment < 10; segment += 1) this.hudGraphics.lineStyle(1, 0x160b12, 0.95).lineBetween(24 + segment * 23.4, 97, 24 + segment * 23.4, 105);
+    this.specialLabel?.setText(chargeReady ? "GANCIO SPECIALE  ·  PRONTO!  [L]" : `GANCIO SPECIALE  ${Math.round(this.specialCharge)}%`).setColor(chargeReady ? "#ffe36a" : "#f4d5df").setFontSize(chargeReady ? "10px" : "9px");
 
     const boss = this.enemies?.getChildren().find((child) => child.active && (child as EnemySprite).kind === "boss") as EnemySprite | undefined;
     this.bossBar.clear();
@@ -507,6 +602,27 @@ class BadCityScene extends Phaser.Scene {
 
   private startRun(startWave: number, resumeCheckpoint = false) {
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficCar = undefined;
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
+    this.trafficWheelAngle = 0;
+    this.trafficStreakNextAt = 0;
+    this.trafficWarning?.destroy(true);
+    this.trafficWarning = undefined;
+    this.victoryGirl?.destroy();
+    this.victoryGirl = undefined;
+    this.victoryOverlay?.destroy(true);
+    this.victoryOverlay = undefined;
+    this.trafficKills = 0;
+    this.trafficThreshold = 6;
+    this.trafficPending = false;
+    this.trafficHitHero = false;
+    this.trafficSmokeNextAt = 0;
+    this.trafficCarEndX = 0;
+    this.heroKnockedDownUntil = 0;
+    this.hero.setAngle(0);
+    this.celebrationActive = false;
     this.started = true;
     this.ended = false;
     this.transitioning = false;
@@ -528,7 +644,7 @@ class BadCityScene extends Phaser.Scene {
     this.specialCharge = 0;
     this.comboText?.setVisible(false);
     this.hero.setPosition(170, GROUND_TOP - 1).setVelocity(0, 0).setAlpha(1).setVisible(true);
-    this.heroShadow?.setPosition(170, GROUND_TOP + 3).setVisible(true);
+    this.heroShadow?.setPosition(170, GROUND_TOP + 4).setVisible(true);
     this.hero.clearTint();
     this.hero.body.enable = true;
     this.hero.play("hero-idle", true);
@@ -565,14 +681,15 @@ class BadCityScene extends Phaser.Scene {
     const rawX = spawnOnLeft ? playerX - Phaser.Math.Between(310, 420) : playerX + Phaser.Math.Between(310, 420);
     const spawnX = Phaser.Math.Clamp(rawX, 55, WORLD_WIDTH - 55);
     const boss = kind === "boss";
-    const texture = boss ? "boss-sindaco" : "enemy-idle";
+    const texture = boss ? "boss-idle-1" : kind === "thug" ? "enemy-idle" : `enemy-${kind}-idle`;
     const enemy = this.physics.add.sprite(spawnX, GROUND_TOP - 1, texture) as EnemySprite;
-    const maxHp = boss ? 54 + this.wave * 5 : kind === "heavy" ? 6 + Math.floor(this.wave / 4) : 3 + Math.floor(this.wave / 6);
+    const maxHp = boss ? 54 + this.wave * 5 : kind === "heavy" ? 8 + Math.floor(this.wave / 4) : kind === "armored" ? 6 + Math.floor(this.wave / 5) : 3 + Math.floor(this.wave / 6);
     enemy.kind = kind;
     enemy.hp = maxHp;
     enemy.maxHp = maxHp;
     enemy.nextAttackAt = this.time.now + (boss ? 1650 : Phaser.Math.Between(850, 1350));
-    enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 82 + Math.min(22, this.wave) : 108 + Math.min(28, this.wave * 1.2);
+    enemy.speed = boss ? 74 + Math.min(34, this.wave * 1.4) : kind === "heavy" ? 76 + Math.min(18, this.wave) : kind === "armored" ? 91 + Math.min(18, this.wave) : kind === "agile" ? 98 + Math.min(14, this.wave * 0.6) : 108 + Math.min(28, this.wave * 1.2);
+    enemy.motionOffset = Phaser.Math.Between(0, 1000);
     enemy.state = "approach";
     enemy.stateUntil = 0;
     enemy.attackStyle = "strike";
@@ -580,27 +697,51 @@ class BadCityScene extends Phaser.Scene {
     enemy.bossAttackCount = 0;
     enemy.phaseTwo = false;
     enemy.setOrigin(0.5, 1);
-    const scale = boss ? 0.32 : kind === "heavy" ? 0.36 : 0.29;
-    enemy.setScale(scale);
+    const baseScale = boss ? 0.43 : kind === "heavy" ? 0.34 : kind === "agile" ? 0.25 : kind === "armored" ? 0.30 : 0.29;
+    const visualBoost = boss ? BOSS_VISUAL_BOOST : ENEMY_VISUAL_BOOST;
+    enemy.setScale(baseScale * visualBoost);
     enemy.setCollideWorldBounds(true);
     enemy.setDepth(18);
     if (boss) {
-      enemy.body.setSize(300, 455);
-      enemy.body.setOffset((616 - 300) / 2, 700 - 455);
+      // Keep the same Arcade Sprite for rendering and physics, as with every other enemy.
+      // The visible animation frames are 627x627; scale the body dimensions to preserve
+      // the previous boss collision footprint while rendering at the original visual size.
+      const bossBodyWidth = 223;
+      const bossBodyHeight = 339;
+      enemy.body.setSize(
+        Math.round(bossBodyWidth / BOSS_VISUAL_BOOST),
+        Math.round(bossBodyHeight / BOSS_VISUAL_BOOST),
+      );
+      enemy.body.setOffset(
+        (627 - bossBodyWidth / BOSS_VISUAL_BOOST) / 2,
+        627 - (bossBodyHeight + 12) / BOSS_VISUAL_BOOST,
+      );
       enemy.clearTint();
+      this.playEnemyAnimation(enemy, "idle", true);
     } else {
-      enemy.body.setSize(158, 318);
-      enemy.body.setOffset((438 - 158) / 2, 438 - 318);
-      enemy.setTint(kind === "heavy" ? 0xc9a7a4 : 0xffffff);
-      enemy.play("enemy-walk");
+      enemy.body.setSize(
+        Math.round(158 / ENEMY_VISUAL_BOOST),
+        Math.round(318 / ENEMY_VISUAL_BOOST),
+      );
+      // Keep each enemy's world-space hitbox unchanged as its sprite grows.
+      const visualDrop = kind === "heavy" ? 15 : kind === "agile" ? 20 : 17;
+      enemy.body.setOffset(
+        (438 - 158 / ENEMY_VISUAL_BOOST) / 2,
+        438 - (318 + visualDrop) / ENEMY_VISUAL_BOOST,
+      );
+      this.playEnemyAnimation(enemy, "walk", true);
     }
-    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP + 2, boss ? 142 : 74, boss ? 18 : 13, 0x000000, 0.90).setDepth(7);
+    const shadowWidth = boss ? 300 : kind === "heavy" ? 184 : kind === "agile" ? 148 : kind === "armored" ? 162 : 164;
+    const shadowHeight = boss ? 32 : kind === "heavy" ? 26 : 23;
+    enemy.shadow = this.add.ellipse(spawnX, GROUND_TOP - 7, shadowWidth, shadowHeight, 0x000000, 0.90).setDepth(7);
     enemy.healthBar = this.add.graphics().setDepth(42);
     enemy.once(Phaser.GameObjects.Events.DESTROY, () => this.clearEnemyAlert(enemy));
     if (boss) {
       const aura = this.add.ellipse(spawnX, GROUND_TOP - 106, 250, 300, 0xe21d39, 0.09).setDepth(16);
       this.tweens.add({ targets: aura, alpha: { from: 0.04, to: 0.17 }, scaleX: { from: 0.9, to: 1.1 }, duration: 580, yoyo: true, repeat: -1 });
-      enemy.once(Phaser.GameObjects.Events.DESTROY, () => aura.destroy());
+      enemy.once(Phaser.GameObjects.Events.DESTROY, () => {
+        aura.destroy();
+      });
       this.cameras.main.shake(420, 0.008);
       this.hideBossWarning();
       const warning = this.add.text(WIDTH / 2, 138, "⚠  IL SINDACO È ARRIVATO  ⚠", {
@@ -611,6 +752,7 @@ class BadCityScene extends Phaser.Scene {
     }
     this.enemies.add(enemy);
   }
+
 
   private clearEnemyAlert(enemy: EnemySprite) {
     const alert = enemy.alert;
@@ -722,10 +864,21 @@ class BadCityScene extends Phaser.Scene {
     this.clearEnemyAlert(enemy);
     enemy.state = "hit";
     enemy.stateUntil = this.time.now + 245;
-    enemy.setTint(enemy.kind === "boss" ? 0xffe6dc : 0xffffff);
-    if (enemy.kind !== "boss") enemy.play("enemy-hit", true);
-    else this.time.delayedCall(150, () => { if (enemy.active && enemy.state !== "defeated") enemy.clearTint(); });
     const knockDirection = Math.sign(enemy.x - this.hero.x) || 1;
+    enemy.setTint(0xffe6dc);
+    this.playEnemyAnimation(enemy, "hit", true);
+    this.tweens.add({
+      targets: enemy,
+      x: enemy.x + knockDirection * (enemy.kind === "boss" ? 9 : 15),
+      angle: knockDirection * (enemy.kind === "boss" ? 3 : 4),
+      duration: 75,
+      yoyo: true,
+      repeat: 1,
+    });
+    this.time.delayedCall(150, () => {
+      if (!enemy.active || enemy.state === "defeated") return;
+      enemy.clearTint();
+    });
     enemy.setVelocity(knockDirection * 175, -45);
     this.registerCombo(this.time.now);
     this.createImpact(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.62, enemy.kind === "boss" ? 0xff3858 : 0xffc54d, enemy.kind === "boss");
@@ -737,7 +890,11 @@ class BadCityScene extends Phaser.Scene {
     }
 
     const boss = enemy.kind === "boss";
-    const basePoints = boss ? 1800 : enemy.kind === "heavy" ? 220 : 120;
+    if (!boss) {
+      this.trafficKills += 1;
+      if (this.trafficKills >= this.trafficThreshold) this.trafficPending = true;
+    }
+    const basePoints = boss ? 1800 : enemy.kind === "heavy" || enemy.kind === "armored" ? 220 : enemy.kind === "agile" ? 160 : 120;
     const comboBonus = Math.max(0, this.comboCount - 1) * 15;
     const points = basePoints + comboBonus;
     this.score += points;
@@ -748,27 +905,48 @@ class BadCityScene extends Phaser.Scene {
     enemy.state = "defeated";
     enemy.body.enable = false;
     enemy.setVelocity(knockDirection * (boss ? 120 : 135), boss ? -145 : -85);
+    this.createBloodSplat(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.5, boss ? 1.25 : 0.9, enemy.depth + 1);
     if (boss) {
+      enemy.anims.stop();
+      enemy.setTexture("boss-idle-3");
+      this.tweens.killTweensOf(enemy);
       enemy.setTint(0xffddd2);
       this.cameras.main.shake(520, 0.012);
       this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.86, "IL SINDACO È CADUTO!", "#ffe05c", 22);
     } else {
-      enemy.play("enemy-fall", true);
+      this.playEnemyAnimation(enemy, "fall", true);
     }
     enemy.shadow.setAlpha(0.18);
     enemy.healthBar.destroy();
     this.clearEnemyAlert(enemy);
-    this.tweens.add({
-      targets: enemy,
-      alpha: 0,
-      angle: knockDirection * 18,
-      scaleX: enemy.scaleX * 0.8,
-      duration: 430,
-      onComplete: () => {
-        enemy.shadow.destroy();
-        enemy.destroy();
-      },
-    });
+    if (boss) {
+      this.startVictoryCelebration();
+      this.tweens.add({
+        targets: enemy,
+        alpha: 0,
+        angle: knockDirection * 22,
+        scaleX: enemy.scaleX * 0.78,
+        scaleY: enemy.scaleY * 0.9,
+        duration: 480,
+        ease: "Quad.easeIn",
+        onComplete: () => {
+          enemy.shadow.destroy();
+          enemy.destroy();
+        },
+      });
+    } else {
+      this.tweens.add({
+        targets: enemy,
+        alpha: 0,
+        angle: knockDirection * 18,
+        scaleX: enemy.scaleX * 0.8,
+        duration: 430,
+        onComplete: () => {
+          enemy.shadow.destroy();
+          enemy.destroy();
+        },
+      });
+    }
     this.showCombatText(enemy.x, enemy.y - enemy.displayHeight * 0.78, `+${points}`, "#ffe05c", 18);
     this.updateHud();
   }
@@ -784,6 +962,380 @@ class BadCityScene extends Phaser.Scene {
     this.cameras.main.shake(145, 0.0045);
     this.updateHud();
     if (this.health <= 0) this.endRun();
+  }
+
+  private createBloodSplat(x: number, y: number, scale: number, depth: number) {
+    // Layered hand-inked splatter: uneven pools, teardrop spray and thin streaks.
+    // Avoid the previous sharp radial star, which read as a neon explosion.
+    const ink = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(scale, scale);
+    const blobs = [
+      { x: 0, y: 0, w: 42, h: 26, r: -0.18 },
+      { x: -18, y: -7, w: 25, h: 18, r: 0.35 },
+      { x: 19, y: -5, w: 29, h: 17, r: -0.5 },
+      { x: 8, y: 11, w: 22, h: 13, r: 0.2 },
+      { x: -30, y: 8, w: 15, h: 10, r: -0.7 },
+      { x: 34, y: 8, w: 13, h: 9, r: 0.45 },
+    ];
+    ink.fillStyle(0x25030c, 0.96);
+    blobs.forEach((b) => ink.fillEllipse(b.x + 2, b.y + 2, b.w + 5, b.h + 5));
+    ink.fillStyle(0x850d22, 0.98);
+    blobs.forEach((b) => ink.fillEllipse(b.x, b.y, b.w, b.h));
+    ink.fillStyle(0xc81735, 0.98);
+    ink.fillEllipse(-2, -3, 32, 18);
+    ink.fillStyle(0xf13b4c, 0.82);
+    ink.fillEllipse(-8, -7, 13, 6);
+
+    // Fine, tapered spray marks with irregular lengths and directions.
+    for (let i = 0; i < 13; i++) {
+      const angle = Phaser.Math.FloatBetween(-Math.PI, Math.PI);
+      const distance = Phaser.Math.Between(24, 76);
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance * 0.72;
+      const length = Phaser.Math.Between(7, 19);
+      const width = Phaser.Math.FloatBetween(1.4, 3.2);
+      ink.fillStyle(i % 3 === 0 ? 0x76091d : 0xd51b36, 0.96);
+      ink.fillPoints([
+        new Phaser.Geom.Point(dx, dy),
+        new Phaser.Geom.Point(dx + Math.cos(angle) * length, dy + Math.sin(angle) * length + width),
+        new Phaser.Geom.Point(dx + Math.cos(angle + 1.6) * width, dy + Math.sin(angle + 1.6) * width),
+      ], true);
+    }
+
+    // Individual droplets travel outward and fall, rather than forming a perfect star.
+    for (let i = 0; i < 17; i++) {
+      const angle = Phaser.Math.FloatBetween(-Math.PI, Math.PI);
+      const distance = Phaser.Math.Between(26, 92);
+      const radius = Phaser.Math.FloatBetween(2.2, 5.3);
+      const drop = this.add.ellipse(
+        x + Math.cos(angle) * 12,
+        y + Math.sin(angle) * 9,
+        radius * 1.35,
+        radius * 2.2,
+        i % 4 === 0 ? 0x76091d : 0xd51b36,
+        0.96,
+      ).setRotation(angle + Math.PI / 2).setDepth(depth + 0.3);
+      this.tweens.add({
+        targets: drop,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance * 0.58 + 18,
+        alpha: 0,
+        scaleX: 0.72,
+        scaleY: 1.35,
+        duration: Phaser.Math.Between(330, 540),
+        ease: "Cubic.easeOut",
+        onComplete: () => drop.destroy(),
+      });
+    }
+
+    // A small wet mark grounds the effect on the street without leaving a giant oval.
+    const pool = this.add.ellipse(x + Phaser.Math.Between(-8, 8), GROUND_TOP - 3, 68 * scale, 8 * scale, 0x8e0b22, 0.68)
+      .setDepth(depth - 0.1);
+    this.tweens.add({
+      targets: [ink, pool],
+      alpha: 0,
+      duration: 620,
+      ease: "Sine.easeOut",
+      onComplete: () => { ink.destroy(); pool.destroy(); },
+    });
+  }
+
+  private startVictoryCelebration() {
+    if (this.celebrationActive || this.ended) return;
+    this.celebrationActive = true;
+    this.transitioning = true;
+    this.hero.setVelocity(0, 0);
+    this.hero.play("hero-idle", true);
+
+    // These bonuses are real points and flow into the existing checkpoint/save system.
+    const waveBonus = 5000;
+    const bossBonus = 10000;
+    const kissBonus = 2500;
+    this.score += waveBonus + bossBonus + kissBonus;
+    this.bestScore = Math.max(this.bestScore, this.score);
+    this.updateHud();
+
+    const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.82).setScrollFactor(0).setAlpha(0);
+    const victoryTexture = this.textures.exists("victory-couple-hd")
+      ? "victory-couple-hd"
+      : this.textures.exists("victory-couple")
+        ? "victory-couple"
+        : null;
+    const frame = victoryTexture
+      ? this.add.rectangle(190, 274, 316, 474, 0x120a18, 1).setStrokeStyle(4, 0xff3d91, 1).setScrollFactor(0)
+      : undefined;
+    const art = victoryTexture
+      ? this.add.image(135, 274, victoryTexture).setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0)
+      : undefined;
+    if (art) this.victoryGirl = art;
+    if (!art) console.error("[BAD CITY] Immagine della ragazza assente: controlla public/games/bad-city/special-events/victory-couple-hd.png");
+
+    const title = this.add.text(690, 92, "IL VERO", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "39px", color: "#ffffff", stroke: "#170611", strokeThickness: 9,
+    }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    const title2 = this.add.text(690, 139, "VINCITORE!", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "49px", color: "#ffe02f", stroke: "#170611", strokeThickness: 10,
+    }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    const card = this.add.rectangle(690, 330, 426, 230, 0x160c1b, 0.97).setStrokeStyle(4, 0xf3c64b, 1).setScrollFactor(0);
+
+    const overlayItems: Phaser.GameObjects.GameObject[] = [shade, title, title2, card];
+    if (frame) overlayItems.push(frame);
+    if (art) overlayItems.push(art);
+    const rowY = [257, 303, 349];
+    const labels = ["BONUS WAVE", "BOSS SCONFITTO", "BACIO SPECIALE"];
+    const values = [waveBonus, bossBonus, kissBonus];
+    rowY.forEach((y, index) => {
+      const label = this.add.text(497, y, labels[index], {
+        fontFamily: "Arial Black, Arial, sans-serif", fontSize: "16px", color: "#f7e9ef", stroke: "#09050d", strokeThickness: 3,
+      }).setOrigin(0, 0.5).setScrollFactor(0);
+      const value = this.add.text(884, y, "+" + values[index].toLocaleString("it-IT"), {
+        fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff", stroke: "#09050d", strokeThickness: 3,
+      }).setOrigin(1, 0.5).setScrollFactor(0);
+      overlayItems.push(label, value);
+    });
+    const separator = this.add.rectangle(690, 383, 380, 3, 0xf6d04a, 1).setScrollFactor(0);
+    const totalLabel = this.add.text(500, 421, "TOTALE", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "24px", color: "#ffe02f", stroke: "#09050d", strokeThickness: 4,
+    }).setOrigin(0, 0.5).setScrollFactor(0);
+    const totalValue = this.add.text(884, 421, this.score.toLocaleString("it-IT").padStart(6, "0"), {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "28px", color: "#ffe02f", stroke: "#09050d", strokeThickness: 4,
+    }).setOrigin(1, 0.5).setScrollFactor(0);
+    const footer = this.add.text(WIDTH / 2, 500, "IL SINDACO È STATO SCONFITTO · BACIO SPECIALE!", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "15px", color: "#ff7aa9", stroke: "#180710", strokeThickness: 5,
+    }).setOrigin(0.5).setScrollFactor(0);
+    overlayItems.push(separator, totalLabel, totalValue, footer);
+
+    const overlay = this.add.container(0, 0, overlayItems).setScrollFactor(0).setDepth(1500);
+    this.victoryOverlay = overlay;
+    const heart = this.add.text(190, 42, "♥", { fontFamily: "Arial Black, Arial, sans-serif", fontSize: "40px", color: "#ff3d91", stroke: "#2b0717", strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    overlay.add(heart);
+    this.tweens.add({ targets: shade, alpha: 1, duration: 220, ease: "Sine.easeOut" });
+    if (art) this.tweens.add({ targets: art, x: 190, alpha: 1, scaleX: art.scaleX * 1.035, scaleY: art.scaleY * 1.035, duration: 620, ease: "Back.easeOut" });
+    this.tweens.add({ targets: heart, alpha: 1, y: 30, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: [title, title2], alpha: 1, duration: 460, ease: "Back.easeOut" });
+
+    this.time.delayedCall(4400, () => {
+      this.victoryOverlay?.destroy(true);
+      this.victoryOverlay = undefined;
+      this.victoryGirl = undefined;
+      this.hero.setAngle(0);
+      this.celebrationActive = false;
+      this.transitioning = false;
+    });
+  }
+  private startTrafficEvent() {
+    if (this.trafficCar || !this.started || this.ended) return;
+    this.trafficPending = false;
+    this.trafficKills = 0;
+    this.trafficThreshold = 6;
+
+    const warningBack = this.add.rectangle(WIDTH / 2, 132, 500, 56, 0x21080d, 0.94)
+      .setStrokeStyle(3, 0xffc936, 1)
+      .setScrollFactor(0);
+    const warningText = this.add.text(WIDTH / 2, 132, "ATTENZIONE! PAZZO AL VOLANTE!", {
+      fontFamily: "Arial Black, Arial, sans-serif",
+      fontSize: "19px",
+      color: "#ffe04a",
+      stroke: "#14070b",
+      strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0);
+    this.trafficWarning = this.add.container(0, 0, [warningBack, warningText]).setDepth(1320).setScrollFactor(0);
+
+    this.time.delayedCall(1050, () => {
+      this.trafficWarning?.destroy(true);
+      this.trafficWarning = undefined;
+      if (!this.started || this.ended) return;
+
+      const viewLeft = this.cameras.main.worldView.x;
+      const viewRight = viewLeft + WIDTH;
+      const fromLeft = Math.random() > 0.5;
+      this.trafficDirection = fromLeft ? 1 : -1;
+      const carTexture = this.textures.exists("old-driver-car-final")
+        ? "old-driver-car-final"
+        : this.textures.exists("old-driver-car-hd")
+          ? "old-driver-car-hd"
+          : this.textures.exists("old-driver-car")
+            ? "old-driver-car"
+            : null;
+      if (!carTexture) {
+        console.error("[BAD CITY] Sprite automobile assente: controlla public/games/bad-city/special-events/old-driver-car-hd.png");
+        this.showCombatText(this.hero.x, this.hero.y - 150, "AUTO NON CARICATA", "#ffd34a", 16);
+        return;
+      }
+      const carScale = carTexture === "old-driver-car-final"
+        ? 1
+        : carTexture === "old-driver-car-hd" ? 0.23 : 1.34;
+      const car = this.add.image(0, GROUND_TOP - 3, carTexture)
+        .setOrigin(0.5, 1)
+        .setScale(carScale)
+        .setFlipX(!fromLeft)
+        .setAngle(fromLeft ? -0.5 : 0.5)
+        .setDepth(22);
+      car.x = fromLeft ? viewLeft - car.displayWidth * 0.55 : viewRight + car.displayWidth * 0.55;
+      this.trafficCarEndX = fromLeft
+        ? viewRight + car.displayWidth * 0.55
+        : viewLeft - car.displayWidth * 0.55;
+      this.trafficCar = car;
+      this.trafficHitHero = false;
+      this.trafficSmokeNextAt = 0;
+      this.trafficStreakNextAt = 0;
+      this.trafficWheelAngle = 0;
+      const hasMatchingWheelArt = this.textures.exists("old-driver-wheel-rear") && this.textures.exists("old-driver-wheel-front");
+      this.trafficWheels = carTexture === "old-driver-car-final" && hasMatchingWheelArt
+        ? [
+            this.createTrafficWheel(car, "old-driver-wheel-rear", 72.7, 136.6),
+            this.createTrafficWheel(car, "old-driver-wheel-front", 229.2, 136.6),
+          ]
+        : [];
+      this.cameras.main.shake(120, 0.0028);
+    });
+  }
+
+  private createTrafficWheel(
+    car: Phaser.GameObjects.Image,
+    textureKey: string,
+    frameX: number,
+    frameY: number,
+  ) {
+    // Hub artwork is cropped from this exact car sprite, so the rims match its line work and lighting.
+    const scale = car.scaleX;
+    const wheel = this.add.image(
+      car.x - car.displayWidth / 2 + frameX * scale,
+      car.y - car.displayHeight + frameY * scale,
+      textureKey,
+    ).setOrigin(0.5).setScale(scale * 0.895).setDepth(car.depth + 0.6);
+    return wheel;
+  }
+
+  private updateTrafficCar(time: number, delta: number) {
+    const car = this.trafficCar;
+    if (!car) return;
+
+    // Slower, readable drive-by. The wheel hubs rotate inside the original tire artwork.
+    const frameDelta = Phaser.Math.Clamp(delta, 0, 40);
+    car.x += this.trafficDirection * 760 * (frameDelta / 1000);
+    car.y = GROUND_TOP - 3 + Math.sin(time / 86) * 1.25;
+    car.setAngle(this.trafficDirection * (0.45 + Math.sin(time / 118) * 0.7));
+    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.034;
+    this.trafficWheels.forEach((wheel, index) => {
+      const frameX = index === 0 ? 72.7 : 229.2;
+      const localX = frameX * car.scaleX;
+      wheel.x = car.flipX
+        ? car.x + car.displayWidth / 2 - localX
+        : car.x - car.displayWidth / 2 + localX;
+      wheel.y = car.y - car.displayHeight + 136.6 * car.scaleY;
+      wheel.setRotation(this.trafficWheelAngle);
+    });
+
+    // Short, sharp streaks behind the rear of the moving vehicle.
+    if (time >= this.trafficStreakNextAt) {
+      this.trafficStreakNextAt = time + 112;
+      const streakX = car.x - this.trafficDirection * car.displayWidth * 0.42;
+      const streakY = car.y - car.displayHeight * 0.22 + Phaser.Math.Between(-12, 12);
+      const streak = this.add.graphics().setPosition(streakX, streakY).setDepth(car.depth - 0.2);
+      for (let i = 0; i < 3; i++) {
+        streak.lineStyle(i === 0 ? 2.2 : 1.2, i === 0 ? 0xffe6a3 : 0xf7a76c, 0.48 - i * 0.09);
+        streak.beginPath();
+        streak.moveTo(this.trafficDirection * 5, (i - 1) * 7);
+        streak.lineTo(this.trafficDirection * 24, (i - 1) * 6 + Phaser.Math.Between(-2, 2));
+        streak.strokePath();
+      }
+      this.tweens.add({
+        targets: streak,
+        x: streak.x - this.trafficDirection * 34,
+        alpha: 0,
+        duration: 230,
+        ease: "Quad.easeOut",
+        onComplete: () => streak.destroy(),
+      });
+    }
+    if (
+      (this.trafficDirection > 0 && car.x >= this.trafficCarEndX) ||
+      (this.trafficDirection < 0 && car.x <= this.trafficCarEndX)
+    ) {
+      car.destroy();
+      this.trafficWheels.forEach((wheel) => wheel.destroy());
+      this.trafficWheels = [];
+      this.trafficCar = undefined;
+      return;
+    }
+    if (!this.hero.active || !this.hero.body.enable) return;
+
+    // Animated tire smoke trails behind the rear wheel while the sedan skids across the street.
+    if (time >= this.trafficSmokeNextAt) {
+      this.trafficSmokeNextAt = time + 86;
+      const rearX = car.x - this.trafficDirection * car.displayWidth * 0.36;
+      const puff = this.add.ellipse(
+        rearX + Phaser.Math.Between(-8, 8),
+        GROUND_TOP - Phaser.Math.Between(18, 34),
+        Phaser.Math.Between(18, 30),
+        Phaser.Math.Between(12, 19),
+        0xd8d9df,
+        Phaser.Math.FloatBetween(0.34, 0.54),
+      ).setDepth(21);
+      this.tweens.add({
+        targets: puff,
+        x: puff.x - this.trafficDirection * Phaser.Math.Between(38, 70),
+        y: puff.y - Phaser.Math.Between(20, 42),
+        alpha: 0,
+        scaleX: 2.2,
+        scaleY: 1.8,
+        duration: 560,
+        ease: "Sine.easeOut",
+        onComplete: () => puff.destroy(),
+      });
+
+      // Dark rubber streaks and brief amber sparks make the pass read as a real skid.
+      const skid = this.add.ellipse(
+        rearX,
+        GROUND_TOP - 3,
+        Phaser.Math.Between(34, 58),
+        Phaser.Math.Between(4, 7),
+        0x141116,
+        0.62,
+      ).setDepth(19).setRotation(Phaser.Math.FloatBetween(-0.025, 0.025));
+      this.tweens.add({ targets: skid, alpha: 0, duration: 1350, ease: "Sine.easeOut", onComplete: () => skid.destroy() });
+
+      if (Math.random() < 0.38) {
+        const sparks = this.add.graphics().setPosition(rearX, GROUND_TOP - 8).setDepth(23);
+        for (let i = 0; i < 5; i++) {
+          const sx = Phaser.Math.Between(-7, 7);
+          const sy = Phaser.Math.Between(-2, 3);
+          sparks.lineStyle(Phaser.Math.FloatBetween(1.2, 2.5), i % 2 ? 0xffad27 : 0xffe26b, 0.95);
+          sparks.beginPath();
+          sparks.moveTo(sx, sy);
+          sparks.lineTo(sx - this.trafficDirection * Phaser.Math.Between(9, 24), sy - Phaser.Math.Between(4, 13));
+          sparks.strokePath();
+        }
+        this.tweens.add({
+          targets: sparks,
+          x: sparks.x - this.trafficDirection * 24,
+          y: sparks.y - 7,
+          alpha: 0,
+          duration: 250,
+          onComplete: () => sparks.destroy(),
+        });
+      }
+    }
+
+    if (this.trafficHitHero) return;
+    const heroBody = this.hero.body;
+    const overlapX = Math.abs(this.hero.x - car.x) < car.displayWidth * 0.34 + heroBody.width * 0.42;
+    if (!overlapX) return;
+
+    // Jumping over the car roof is a valid dodge; otherwise the sedan knocks the hero down.
+    if (heroBody.bottom < GROUND_TOP - 42) return;
+    this.trafficHitHero = true;
+    this.damagePlayer(34, time);
+    if (!this.ended) {
+      this.attackLockedUntil = Math.max(this.attackLockedUntil, time + 920);
+      this.heroKnockedDownUntil = time + 610;
+      this.hero.setVelocityX(this.trafficDirection * 430);
+      this.hero.setVelocityY(-255);
+      this.hero.setAngle(-this.trafficDirection * 76);
+      this.hero.play("hero-idle", true);
+      this.showCombatText(this.hero.x, this.hero.y - 145, "SBALZATO!", "#ffd34a", 21);
+      this.cameras.main.shake(330, 0.012);
+    }
   }
 
   private async saveProgress(statusMessage: string) {
@@ -813,6 +1365,20 @@ class BadCityScene extends Phaser.Scene {
   private endRun() {
     if (this.ended) return;
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficCar = undefined;
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
+    this.trafficWheelAngle = 0;
+    this.trafficStreakNextAt = 0;
+    this.trafficWarning?.destroy(true);
+    this.trafficWarning = undefined;
+    this.victoryGirl?.destroy();
+    this.victoryGirl = undefined;
+    this.victoryOverlay?.destroy(true);
+    this.victoryOverlay = undefined;
+    this.celebrationActive = false;
+    this.transitioning = false;
     this.ended = true;
     this.started = false;
 
@@ -855,9 +1421,28 @@ class BadCityScene extends Phaser.Scene {
     this.input.keyboard?.once("keydown-ENTER", restart);
   }
 
-  update(time: number, _delta: number) {
+  update(time: number, delta: number) {
     if (!this.started || this.ended) return;
     if (this.transitioning) return;
+    if (
+      this.heroKnockedDownUntil > 0 &&
+      time >= this.heroKnockedDownUntil &&
+      (this.hero.body.blocked.down || this.hero.body.touching.down)
+    ) {
+      this.heroKnockedDownUntil = 0;
+      this.hero.setVelocityX(0);
+      this.tweens.add({
+        targets: this.hero,
+        angle: 0,
+        duration: 220,
+        ease: "Back.easeOut",
+        onComplete: () => {
+          if (this.hero.active && (this.hero.body.blocked.down || this.hero.body.touching.down)) {
+            this.hero.play("hero-idle", true);
+          }
+        },
+      });
+    }
 
     const left = this.cursors.left.isDown || this.keys.leftA.isDown || this.touch.left;
     const right = this.cursors.right.isDown || this.keys.rightD.isDown || this.touch.right;
@@ -887,13 +1472,19 @@ class BadCityScene extends Phaser.Scene {
     else if (hookPressed) this.attack("hook", time);
 
     if (this.remainingToSpawn > 0 && time >= this.nextSpawnAt) {
-      const kind: EnemyKind = this.wave % 2 === 0 && this.remainingToSpawn === 1 ? "heavy" : "thug";
+      const enemyPool: EnemyKind[] = ["thug", "heavy", "agile", "armored"];
+      const kind = enemyPool[(this.wave + this.remainingToSpawn) % enemyPool.length];
       this.spawnEnemy(kind);
       this.remainingToSpawn -= 1;
       this.nextSpawnAt = time + 1450;
     }
 
     const activeEnemies = this.enemies.getChildren().filter((child) => child.active) as EnemySprite[];
+    const bossActive = activeEnemies.some((enemy) => enemy.kind === "boss" && enemy.state !== "defeated");
+    if (this.trafficPending && !this.trafficCar && !bossActive && !this.bossPending && !this.celebrationActive) {
+      this.startTrafficEvent();
+    }
+    if (this.trafficCar) this.updateTrafficCar(time, delta);
     activeEnemies.forEach((enemy) => {
       if (this.ended || enemy.state === "defeated") return;
       const dx = this.hero.x - enemy.x;
@@ -901,7 +1492,7 @@ class BadCityScene extends Phaser.Scene {
       const verticalDistance = Math.abs(this.hero.y - enemy.y);
       enemy.setFlipX(dx < 0);
       enemy.setDepth(18 + enemy.y * 0.001);
-      enemy.shadow.setPosition(enemy.x, GROUND_TOP + 3);
+      enemy.shadow.setPosition(enemy.x, GROUND_TOP - 7);
       enemy.healthBar.clear();
 
       if (enemy.kind === "boss" && !enemy.phaseTwo && enemy.hp / enemy.maxHp <= 0.5) {
@@ -909,16 +1500,28 @@ class BadCityScene extends Phaser.Scene {
         enemy.speed += 42;
         enemy.nextAttackAt = time + 420;
         enemy.setTint(0xffc7ba);
+        this.tweens.add({
+          targets: enemy,
+          angle: 7,
+          duration: 140,
+          yoyo: true,
+          repeat: 1,
+          ease: "Back.easeOut",
+        });
         this.cameras.main.shake(350, 0.009);
         this.showCombatText(WIDTH / 2, 180, "IL SINDACO · FASE FURIOSA!", "#ff4a42", 23);
-        this.time.delayedCall(260, () => { if (enemy.active && enemy.state !== "defeated") enemy.clearTint(); });
+        this.time.delayedCall(260, () => {
+          if (enemy.active && enemy.state !== "defeated") {
+            enemy.clearTint();
+          }
+        });
       }
 
-      if (enemy.kind !== "thug" || enemy.hp < enemy.maxHp) {
-        const barWidth = enemy.kind === "boss" ? 116 : 48;
-        const barY = enemy.y - enemy.displayHeight * (enemy.kind === "boss" ? 0.88 : 0.86);
+      if (enemy.kind !== "boss" && (enemy.kind !== "thug" || enemy.hp < enemy.maxHp)) {
+        const barWidth = 56;
+        const barY = enemy.y - enemy.displayHeight * 0.86;
         enemy.healthBar.fillStyle(0x160a0e, 0.9).fillRoundedRect(enemy.x - barWidth / 2, barY, barWidth, 7, 3);
-        enemy.healthBar.fillStyle(enemy.kind === "boss" ? (enemy.phaseTwo ? 0xff7438 : 0xe52643) : 0xe58a3d, 1)
+        enemy.healthBar.fillStyle(0xe58a3d, 1)
           .fillRoundedRect(enemy.x - barWidth / 2 + 2, barY + 2, Math.max(0, (barWidth - 4) * (enemy.hp / enemy.maxHp)), 3, 2);
       }
 
@@ -928,7 +1531,7 @@ class BadCityScene extends Phaser.Scene {
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
         enemy.clearTint();
-        if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+        this.playEnemyAnimation(enemy, "idle", true);
       }
 
       if (enemy.state === "charging") {
@@ -943,13 +1546,14 @@ class BadCityScene extends Phaser.Scene {
           enemy.setVelocityX(0);
           enemy.state = "recover";
           enemy.stateUntil = time + 780;
-          if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+          enemy.setAngle(0);
+          this.playEnemyAnimation(enemy, "idle", true);
         }
         return;
       }
 
       if (enemy.state === "windup") {
-        enemy.setVelocityX(0);
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
         if (enemy.kind !== "boss" && enemy.alert) {
           enemy.alert.setPosition(enemy.x, enemy.y - enemy.displayHeight - 8);
           enemy.alert.setAlpha(0.55 + Math.abs(Math.sin(time / 65)) * 0.45);
@@ -962,7 +1566,10 @@ class BadCityScene extends Phaser.Scene {
             enemy.state = "charging";
             enemy.stateUntil = time + (enemy.phaseTwo ? 720 : 620);
             enemy.attackHit = false;
-            enemy.setVelocityX(Math.sign(this.hero.x - enemy.x) * (enemy.phaseTwo ? 455 : 365));
+            const chargeDirection = Math.sign(this.hero.x - enemy.x) || 1;
+            enemy.setVelocityX(chargeDirection * (enemy.phaseTwo ? 455 : 365));
+            enemy.play("boss-charge", true);
+            enemy.setAngle(-chargeDirection * 7);
             this.cameras.main.shake(105, 0.005);
             return;
           }
@@ -970,6 +1577,7 @@ class BadCityScene extends Phaser.Scene {
             enemy.state = "recover";
             enemy.stateUntil = time + (enemy.phaseTwo ? 1050 : 880);
             enemy.setVelocityX(0);
+            this.playEnemyAnimation(enemy, "attack", true);
             const radius = enemy.phaseTwo ? 236 : 190;
             const wave = this.add.ellipse(enemy.x, GROUND_TOP - 12, 72, 22, 0xff3d53, 0.20).setStrokeStyle(6, 0xff5668, 0.95).setDepth(50);
             this.tweens.add({ targets: wave, scaleX: radius / 36, scaleY: 3.8, alpha: 0, duration: 420, onComplete: () => wave.destroy() });
@@ -984,10 +1592,10 @@ class BadCityScene extends Phaser.Scene {
           }
           enemy.state = "recover";
           enemy.stateUntil = time + (enemy.kind === "boss" ? 650 : 460);
-          if (enemy.kind !== "boss") enemy.play("enemy-attack", true);
-          const attackRange = enemy.kind === "boss" ? 154 : enemy.kind === "heavy" ? 104 : 90;
+          this.playEnemyAnimation(enemy, "attack", true);
+          const attackRange = enemy.kind === "boss" ? 154 : enemy.kind === "heavy" || enemy.kind === "armored" ? 112 : enemy.kind === "agile" ? 98 : 90;
           if (distance < attackRange && verticalDistance < 90) {
-            this.damagePlayer(enemy.kind === "boss" ? (enemy.phaseTwo ? 25 : 19) : enemy.kind === "heavy" ? 15 : 10, time);
+            this.damagePlayer(enemy.kind === "boss" ? (enemy.phaseTwo ? 25 : 19) : enemy.kind === "heavy" ? 18 : enemy.kind === "armored" ? 16 : enemy.kind === "agile" ? 8 : 10, time);
           } else {
             this.showCombatText(enemy.x, enemy.y - enemy.displayHeight, "MANCATO!", "#d8aab0", 10);
           }
@@ -996,20 +1604,46 @@ class BadCityScene extends Phaser.Scene {
       }
 
       if (enemy.state === "recover") {
-        enemy.setVelocityX(0);
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
         if (time < enemy.stateUntil) return;
         enemy.state = "approach";
-        if (enemy.kind !== "boss") enemy.play("enemy-idle", true);
+        this.playEnemyAnimation(enemy, "idle", true);
       }
 
-      const stoppingDistance = enemy.kind === "boss" ? 142 : enemy.kind === "heavy" ? 94 : 82;
+      const stoppingDistance = enemy.kind === "boss" ? 142 : enemy.kind === "heavy" || enemy.kind === "armored" ? 104 : enemy.kind === "agile" ? 70 : 82;
       if (distance > stoppingDistance || verticalDistance > 78) {
         enemy.state = "approach";
-        enemy.setVelocityX(Math.sign(dx) * enemy.speed);
-        if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-walk") enemy.play("enemy-walk", true);
+        const direction = Math.sign(dx) || 1;
+        let pace = 1;
+        let targetAngle = 0;
+        if (enemy.kind === "heavy") {
+          // Heavy footwork remains weighty but avoids abrupt speed surges.
+          const stride = Math.sin((time + enemy.motionOffset) / 430);
+          pace = 0.88 + stride * 0.08;
+          targetAngle = -direction * stride * 1.2;
+        } else if (enemy.kind === "agile") {
+          // Light, controlled footwork: a subtle weave without sudden velocity changes.
+          const weave = Math.sin((time + enemy.motionOffset) / 420);
+          pace = 0.96 + weave * 0.025;
+          targetAngle = weave * 0.55;
+        } else if (enemy.kind === "armored") {
+          // The armored fighter advances with a slow, guarded transfer of weight.
+          const step = Math.sin((time + enemy.motionOffset) / 420);
+          pace = 0.91 + Math.max(0, step) * 0.08;
+          targetAngle = step * 0.5;
+        }
+        this.moveEnemySmoothly(enemy, direction * enemy.speed * pace, targetAngle, delta);
+        const walkKey = this.enemyAnimationKey(enemy, "walk");
+        if (walkKey && enemy.anims.currentAnim?.key !== walkKey) this.playEnemyAnimation(enemy, "walk", true);
       } else {
-        enemy.setVelocityX(0);
-        if (enemy.kind !== "boss" && enemy.anims.currentAnim?.key !== "enemy-idle") enemy.play("enemy-idle", true);
+        this.moveEnemySmoothly(enemy, 0, 0, delta);
+        if (Math.abs(enemy.body.velocity.x) > 18) {
+          const walkKey = this.enemyAnimationKey(enemy, "walk");
+          if (walkKey && enemy.anims.currentAnim?.key !== walkKey) this.playEnemyAnimation(enemy, "walk", true);
+        } else {
+          const idleKey = this.enemyAnimationKey(enemy, "idle");
+          if (idleKey && enemy.anims.currentAnim?.key !== idleKey) this.playEnemyAnimation(enemy, "idle", true);
+        }
         if (time >= enemy.nextAttackAt) {
           enemy.state = "windup";
           if (enemy.kind === "boss") {
@@ -1020,8 +1654,19 @@ class BadCityScene extends Phaser.Scene {
             enemy.nextAttackAt = time + (enemy.phaseTwo ? 1250 : 1750);
           } else {
             enemy.attackStyle = "strike";
-            enemy.stateUntil = time + 390;
-            enemy.nextAttackAt = time + (enemy.kind === "heavy" ? 2050 : 2250);
+            enemy.stateUntil = time + (enemy.kind === "agile" ? 280 : enemy.kind === "heavy" ? 520 : enemy.kind === "armored" ? 460 : 390);
+            enemy.nextAttackAt = time + (enemy.kind === "heavy" || enemy.kind === "armored" ? 2050 : enemy.kind === "agile" ? 1500 : 2250);
+            const facing = Math.sign(dx) || 1;
+            if (enemy.kind === "heavy") {
+              // Shoulder-first wind-up: the heavy visibly loads its weight before striking.
+              this.tweens.add({ targets: enemy, angle: -facing * 7, scaleX: enemy.scaleX * 1.07, scaleY: enemy.scaleY * 0.96, duration: 230, yoyo: true, ease: "Back.easeOut" });
+            } else if (enemy.kind === "agile") {
+              // A quick double feint makes the agile fighter hard to read.
+              this.tweens.add({ targets: enemy, x: enemy.x - facing * 18, angle: facing * 5, duration: 70, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
+            } else if (enemy.kind === "armored") {
+              // The armored fighter braces behind its chest plate before attacking.
+              this.tweens.add({ targets: enemy, angle: facing * 3, scaleX: enemy.scaleX * 0.94, scaleY: enemy.scaleY * 1.035, duration: 220, yoyo: true, ease: "Sine.easeInOut" });
+            }
           }
           this.clearEnemyAlert(enemy);
           if (enemy.kind === "boss") {
@@ -1044,7 +1689,7 @@ class BadCityScene extends Phaser.Scene {
     }
 
     if (this.hero.y > HEIGHT + 140) this.damagePlayer(100, time);
-    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 3).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
+    this.heroShadow?.setPosition(this.hero.x, GROUND_TOP + 4).setScale(1, Phaser.Math.Clamp(1 - Math.abs(this.hero.y - (GROUND_TOP - 1)) / 520, 0.32, 1));
     if (time > this.comboExpiresAt && this.comboCount > 0) {
       this.comboCount = 0;
       this.comboText?.setVisible(false);
@@ -1053,6 +1698,7 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private completeWave(time: number) {
+    void time; // Wave completion uses scene state; no timestamp is needed here.
     if (this.transitioning) return;
     this.hideBossWarning();
     this.transitioning = true;
@@ -1077,6 +1723,12 @@ class BadCityScene extends Phaser.Scene {
 
   private onShutdown() {
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
+    this.trafficWarning?.destroy(true);
+    this.victoryGirl?.destroy();
+    this.victoryOverlay?.destroy(true);
     this.enemies?.getChildren().forEach((child) => this.clearEnemyAlert(child as EnemySprite));
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.touch.left = false;

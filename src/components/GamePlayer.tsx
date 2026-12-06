@@ -105,7 +105,7 @@ export default function GamePlayer({ slug, title, engine, status, saveFormatVers
           <div className="max-w-md px-6 text-center">
             <p className="text-xs font-black tracking-[0.18em] text-yellow-400">MODULO NON ANCORA COLLEGATO</p>
             <h3 className="mt-2 text-xl font-black uppercase">{title}</h3>
-            <p className="mt-2 text-sm text-zinc-400">Il gioco è segnato come disponibile ma il suo modulo non è registrato. Completa l'integrazione nel registry prima della pubblicazione.</p>
+            <p className="mt-2 text-sm text-zinc-400">Il gioco è segnato come disponibile ma il suo modulo non è registrato. Completa l&apos;integrazione nel registry prima della pubblicazione.</p>
           </div>
         )}
 
