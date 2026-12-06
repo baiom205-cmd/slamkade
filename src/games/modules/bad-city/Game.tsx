@@ -609,6 +609,9 @@ class BadCityScene extends Phaser.Scene {
     this.trafficPending = false;
     this.trafficHitHero = false;
     this.trafficSmokeNextAt = 0;
+    this.trafficCarEndX = 0;
+    this.heroKnockedDownUntil = 0;
+    this.hero.setAngle(0);
     this.celebrationActive = false;
     this.started = true;
     this.ended = false;
@@ -1341,15 +1344,22 @@ class BadCityScene extends Phaser.Scene {
   update(time: number, delta: number) {
     if (!this.started || this.ended) return;
     if (this.transitioning) return;
-    if (this.heroKnockedDownUntil > 0 && time >= this.heroKnockedDownUntil && this.hero.body.blocked.down) {
+    if (
+      this.heroKnockedDownUntil > 0 &&
+      time >= this.heroKnockedDownUntil &&
+      (this.hero.body.blocked.down || this.hero.body.touching.down)
+    ) {
       this.heroKnockedDownUntil = 0;
+      this.hero.setVelocityX(0);
       this.tweens.add({
         targets: this.hero,
         angle: 0,
         duration: 220,
         ease: "Back.easeOut",
         onComplete: () => {
-          if (this.hero.active && this.hero.body.blocked.down) this.hero.play("hero-idle", true);
+          if (this.hero.active && (this.hero.body.blocked.down || this.hero.body.touching.down)) {
+            this.hero.play("hero-idle", true);
+          }
         },
       });
     }
