@@ -106,11 +106,13 @@ class BadCityScene extends Phaser.Scene {
   private trafficWarning?: Phaser.GameObjects.Container;
   private victoryGirl?: Phaser.GameObjects.Image;
   private trafficKills = 0;
-  private trafficThreshold = Phaser.Math.Between(10, 12);
+  private trafficThreshold = 6;
   private trafficPending = false;
   private trafficDirection: 1 | -1 = 1;
   private trafficHitHero = false;
   private trafficSmokeNextAt = 0;
+  private trafficCarEndX = 0;
+  private heroKnockedDownUntil = 0;
   private celebrationActive = false;
   private victoryOverlay?: Phaser.GameObjects.Container;
 
@@ -603,7 +605,7 @@ class BadCityScene extends Phaser.Scene {
     this.victoryOverlay?.destroy(true);
     this.victoryOverlay = undefined;
     this.trafficKills = 0;
-    this.trafficThreshold = Phaser.Math.Between(10, 12);
+    this.trafficThreshold = 6;
     this.trafficPending = false;
     this.trafficHitHero = false;
     this.trafficSmokeNextAt = 0;
@@ -1111,7 +1113,7 @@ class BadCityScene extends Phaser.Scene {
     if (this.trafficCar || !this.started || this.ended) return;
     this.trafficPending = false;
     this.trafficKills = 0;
-    this.trafficThreshold = Phaser.Math.Between(10, 12);
+    this.trafficThreshold = 6;
 
     const warningBack = this.add.rectangle(WIDTH / 2, 132, 500, 56, 0x21080d, 0.94)
       .setStrokeStyle(3, 0xffc936, 1)
@@ -1134,8 +1136,6 @@ class BadCityScene extends Phaser.Scene {
       const viewRight = viewLeft + WIDTH;
       const fromLeft = Math.random() > 0.5;
       this.trafficDirection = fromLeft ? 1 : -1;
-      const startX = fromLeft ? viewLeft - 230 : viewRight + 230;
-      const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
       const carTexture = this.textures.exists("old-driver-car-hd")
         ? "old-driver-car-hd"
         : this.textures.exists("old-driver-car")
@@ -1147,32 +1147,39 @@ class BadCityScene extends Phaser.Scene {
         return;
       }
       const carScale = carTexture === "old-driver-car-hd" ? 0.23 : 1.34;
-      const car = this.add.image(startX, GROUND_TOP - 3, carTexture)
+      const car = this.add.image(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
         .setScale(carScale)
         .setFlipX(!fromLeft)
+        .setAngle(fromLeft ? -1.2 : 1.2)
         .setDepth(22);
+      car.x = fromLeft ? viewLeft - car.displayWidth * 0.55 : viewRight + car.displayWidth * 0.55;
+      this.trafficCarEndX = fromLeft
+        ? viewRight + car.displayWidth * 0.55
+        : viewLeft - car.displayWidth * 0.55;
       this.trafficCar = car;
       this.trafficHitHero = false;
       this.trafficSmokeNextAt = 0;
-      this.tweens.add({ targets: car, angle: fromLeft ? -5.2 : 5.2, duration: 220, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.tweens.add({ targets: car, y: GROUND_TOP - 8, duration: 105, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.tweens.add({
-        targets: car,
-        x: endX,
-        duration: 1780,
-        ease: "Linear",
-        onComplete: () => {
-          car.destroy();
-          if (this.trafficCar === car) this.trafficCar = undefined;
-        },
-      });
+      this.cameras.main.shake(120, 0.0028);
     });
   }
 
-  private updateTrafficCar(time: number) {
+  private updateTrafficCar(time: number, delta: number) {
     const car = this.trafficCar;
-    if (!car || !this.hero.active || !this.hero.body.enable) return;
+    if (!car) return;
+
+    // Move the vehicle through world space every frame; no rocking-in-place tween.
+    car.x += this.trafficDirection * 1320 * (Phaser.Math.Clamp(delta, 0, 40) / 1000);
+    car.y = GROUND_TOP - 3 + Math.sin(time / 55) * 1.1;
+    if (
+      (this.trafficDirection > 0 && car.x >= this.trafficCarEndX) ||
+      (this.trafficDirection < 0 && car.x <= this.trafficCarEndX)
+    ) {
+      car.destroy();
+      this.trafficCar = undefined;
+      return;
+    }
+    if (!this.hero.active || !this.hero.body.enable) return;
 
     // Animated tire smoke trails behind the rear wheel while the sedan skids across the street.
     if (time >= this.trafficSmokeNextAt) {
@@ -1232,20 +1239,23 @@ class BadCityScene extends Phaser.Scene {
     }
 
     if (this.trafficHitHero) return;
-    const carBounds = car.getBounds();
     const heroBody = this.hero.body;
-    const heroBounds = new Phaser.Geom.Rectangle(heroBody.x, heroBody.y, heroBody.width, heroBody.height);
-    if (!Phaser.Geom.Intersects.RectangleToRectangle(carBounds, heroBounds)) return;
+    const overlapX = Math.abs(this.hero.x - car.x) < car.displayWidth * 0.34 + heroBody.width * 0.42;
+    if (!overlapX) return;
 
-    // Jumping over the roof is a valid dodge; otherwise the driver clips the hero.
+    // Jumping over the car roof is a valid dodge; otherwise the sedan knocks the hero down.
     if (heroBody.bottom < GROUND_TOP - 42) return;
     this.trafficHitHero = true;
     this.damagePlayer(34, time);
     if (!this.ended) {
-      this.hero.setVelocityX(this.trafficDirection * 235);
-      this.hero.setVelocityY(-165);
-      this.showCombatText(this.hero.x, this.hero.y - 145, "INVESTITO!", "#ffd34a", 19);
-      this.cameras.main.shake(210, 0.008);
+      this.attackLockedUntil = Math.max(this.attackLockedUntil, time + 920);
+      this.heroKnockedDownUntil = time + 610;
+      this.hero.setVelocityX(this.trafficDirection * 430);
+      this.hero.setVelocityY(-255);
+      this.hero.setAngle(-this.trafficDirection * 76);
+      this.hero.play("hero-idle", true);
+      this.showCombatText(this.hero.x, this.hero.y - 145, "SBALZATO!", "#ffd34a", 21);
+      this.cameras.main.shake(330, 0.012);
     }
   }
 
@@ -1331,6 +1341,18 @@ class BadCityScene extends Phaser.Scene {
   update(time: number, delta: number) {
     if (!this.started || this.ended) return;
     if (this.transitioning) return;
+    if (this.heroKnockedDownUntil > 0 && time >= this.heroKnockedDownUntil && this.hero.body.blocked.down) {
+      this.heroKnockedDownUntil = 0;
+      this.tweens.add({
+        targets: this.hero,
+        angle: 0,
+        duration: 220,
+        ease: "Back.easeOut",
+        onComplete: () => {
+          if (this.hero.active && this.hero.body.blocked.down) this.hero.play("hero-idle", true);
+        },
+      });
+    }
 
     const left = this.cursors.left.isDown || this.keys.leftA.isDown || this.touch.left;
     const right = this.cursors.right.isDown || this.keys.rightD.isDown || this.touch.right;
@@ -1372,7 +1394,7 @@ class BadCityScene extends Phaser.Scene {
     if (this.trafficPending && !this.trafficCar && !bossActive && !this.bossPending && !this.celebrationActive) {
       this.startTrafficEvent();
     }
-    if (this.trafficCar) this.updateTrafficCar(time);
+    if (this.trafficCar) this.updateTrafficCar(time, delta);
     activeEnemies.forEach((enemy) => {
       if (this.ended || enemy.state === "defeated") return;
       const dx = this.hero.x - enemy.x;
