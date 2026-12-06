@@ -177,7 +177,7 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
     this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
-    this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
+    this.load.image("victory-couple", `${root}special-events/victory-couple.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
   }
 
@@ -945,11 +945,11 @@ class BadCityScene extends Phaser.Scene {
 
   private createBloodSplat(x: number, y: number, scale: number, depth: number) {
     // Large, stylized action-comic blood burst: sharp inked star, spray trails and droplets.
-    const burst = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.42, 0.42);
+    const burst = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.66, 0.66);
     const points: Phaser.Geom.Point[] = [];
-    const spikes = 18;
-    const outerRadius = 62 * scale;
-    const innerRadius = 25 * scale;
+    const spikes = 22;
+    const outerRadius = 78 * scale;
+    const innerRadius = 30 * scale;
     for (let i = 0; i < spikes * 2; i++) {
       const angle = (Math.PI * 2 * i) / (spikes * 2) - Math.PI / 2;
       const radius = i % 2 === 0 ? outerRadius * Phaser.Math.FloatBetween(0.78, 1.08) : innerRadius * Phaser.Math.FloatBetween(0.78, 1.18);
@@ -970,12 +970,12 @@ class BadCityScene extends Phaser.Scene {
     burst.fillStyle(0xf34852, 0.92);
     burst.fillEllipse(-7 * scale, -5 * scale, 19 * scale, 12 * scale);
 
-    for (let i = 0; i < 15; i++) {
-      const angle = (Math.PI * 2 * i) / 15 + Phaser.Math.FloatBetween(-0.18, 0.18);
-      const distance = Phaser.Math.Between(38, 104) * scale;
+    for (let i = 0; i < 22; i++) {
+      const angle = (Math.PI * 2 * i) / 22 + Phaser.Math.FloatBetween(-0.2, 0.2);
+      const distance = Phaser.Math.Between(46, 128) * scale;
       const dx = Math.cos(angle) * distance;
       const dy = Math.sin(angle) * distance * 0.72;
-      const radius = Phaser.Math.FloatBetween(2.5, 6.5) * scale;
+      const radius = Phaser.Math.FloatBetween(3.2, 7.8) * scale;
       const drop = this.add.ellipse(x, y, radius * 1.55, radius * 2.1, i % 4 === 0 ? 0x760a1b : 0xd71937, 0.98)
         .setRotation(angle + Math.PI / 2)
         .setDepth(depth + 0.2);
@@ -1021,9 +1021,9 @@ class BadCityScene extends Phaser.Scene {
     this.bestScore = Math.max(this.bestScore, this.score);
     this.updateHud();
 
-    const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.88).setScrollFactor(0).setAlpha(0);
-    const frame = this.add.rectangle(190, 276, 258, 270, 0x120a18, 1).setStrokeStyle(4, 0xffc936, 1).setScrollFactor(0);
-    const art = this.add.image(190, 276, "victory-couple").setDisplaySize(240, 248).setScrollFactor(0).setAlpha(0);
+    const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.82).setScrollFactor(0).setAlpha(0);
+    const frame = this.add.rectangle(190, 274, 316, 474, 0x120a18, 1).setStrokeStyle(4, 0xff3d91, 1).setScrollFactor(0);
+    const art = this.add.image(135, 274, "victory-couple").setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0);
     this.victoryGirl = art;
 
     const title = this.add.text(690, 92, "IL VERO", {
@@ -1062,7 +1062,10 @@ class BadCityScene extends Phaser.Scene {
     const overlay = this.add.container(0, 0, overlayItems).setScrollFactor(0).setDepth(1500);
     this.victoryOverlay = overlay;
     this.tweens.add({ targets: shade, alpha: 1, duration: 220, ease: "Sine.easeOut" });
-    this.tweens.add({ targets: art, alpha: 1, scaleX: art.scaleX * 1.04, scaleY: art.scaleY * 1.04, duration: 520, ease: "Back.easeOut" });
+    this.tweens.add({ targets: art, x: 190, alpha: 1, scaleX: art.scaleX * 1.035, scaleY: art.scaleY * 1.035, duration: 620, ease: "Back.easeOut" });
+    const heart = this.add.text(190, 42, "♥", { fontFamily: "Arial Black, Arial, sans-serif", fontSize: "40px", color: "#ff3d91", stroke: "#2b0717", strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(1501).setAlpha(0);
+    overlayItems.push(heart);
+    this.tweens.add({ targets: heart, alpha: 1, y: 30, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: [title, title2], alpha: 1, duration: 460, ease: "Back.easeOut" });
 
     this.time.delayedCall(4400, () => {
@@ -1105,13 +1108,14 @@ class BadCityScene extends Phaser.Scene {
       const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
       const car = this.add.image(startX, GROUND_TOP - 3, "old-driver-car")
         .setOrigin(0.5, 1)
-        .setScale(1.22)
+        .setScale(1.34)
         .setFlipX(!fromLeft)
         .setDepth(22);
       this.trafficCar = car;
       this.trafficHitHero = false;
       this.trafficSmokeNextAt = 0;
-      this.tweens.add({ targets: car, angle: fromLeft ? -1.5 : 1.5, duration: 150, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.tweens.add({ targets: car, angle: fromLeft ? -5.2 : 5.2, duration: 220, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.tweens.add({ targets: car, y: GROUND_TOP - 8, duration: 105, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.tweens.add({
         targets: car,
         x: endX,
@@ -1131,27 +1135,59 @@ class BadCityScene extends Phaser.Scene {
 
     // Animated tire smoke trails behind the rear wheel while the sedan skids across the street.
     if (time >= this.trafficSmokeNextAt) {
-      this.trafficSmokeNextAt = time + 75;
+      this.trafficSmokeNextAt = time + 52;
       const rearX = car.x - this.trafficDirection * car.displayWidth * 0.36;
       const puff = this.add.ellipse(
-        rearX + Phaser.Math.Between(-5, 5),
-        GROUND_TOP - Phaser.Math.Between(18, 31),
-        Phaser.Math.Between(17, 26),
-        Phaser.Math.Between(12, 19),
+        rearX + Phaser.Math.Between(-8, 8),
+        GROUND_TOP - Phaser.Math.Between(18, 34),
+        Phaser.Math.Between(24, 38),
+        Phaser.Math.Between(16, 25),
         0xd8d9df,
-        Phaser.Math.FloatBetween(0.42, 0.62),
+        Phaser.Math.FloatBetween(0.5, 0.72),
       ).setDepth(21);
       this.tweens.add({
         targets: puff,
-        x: puff.x - this.trafficDirection * Phaser.Math.Between(28, 54),
-        y: puff.y - Phaser.Math.Between(16, 34),
+        x: puff.x - this.trafficDirection * Phaser.Math.Between(38, 70),
+        y: puff.y - Phaser.Math.Between(20, 42),
         alpha: 0,
-        scaleX: 1.9,
-        scaleY: 1.6,
-        duration: 470,
+        scaleX: 2.2,
+        scaleY: 1.8,
+        duration: 560,
         ease: "Sine.easeOut",
         onComplete: () => puff.destroy(),
       });
+
+      // Dark rubber streaks and brief amber sparks make the pass read as a real skid.
+      const skid = this.add.ellipse(
+        rearX,
+        GROUND_TOP - 3,
+        Phaser.Math.Between(34, 58),
+        Phaser.Math.Between(4, 7),
+        0x141116,
+        0.62,
+      ).setDepth(19).setRotation(Phaser.Math.FloatBetween(-0.025, 0.025));
+      this.tweens.add({ targets: skid, alpha: 0, duration: 1350, ease: "Sine.easeOut", onComplete: () => skid.destroy() });
+
+      if (Math.random() < 0.38) {
+        const sparks = this.add.graphics().setPosition(rearX, GROUND_TOP - 8).setDepth(23);
+        for (let i = 0; i < 5; i++) {
+          const sx = Phaser.Math.Between(-7, 7);
+          const sy = Phaser.Math.Between(-2, 3);
+          sparks.lineStyle(Phaser.Math.FloatBetween(1.2, 2.5), i % 2 ? 0xffad27 : 0xffe26b, 0.95);
+          sparks.beginPath();
+          sparks.moveTo(sx, sy);
+          sparks.lineTo(sx - this.trafficDirection * Phaser.Math.Between(9, 24), sy - Phaser.Math.Between(4, 13));
+          sparks.strokePath();
+        }
+        this.tweens.add({
+          targets: sparks,
+          x: sparks.x - this.trafficDirection * 24,
+          y: sparks.y - 7,
+          alpha: 0,
+          duration: 250,
+          onComplete: () => sparks.destroy(),
+        });
+      }
     }
 
     if (this.trafficHitHero) return;
