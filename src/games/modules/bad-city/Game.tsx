@@ -102,6 +102,15 @@ class BadCityScene extends Phaser.Scene {
   private districtLayer?: Phaser.GameObjects.Image;
   private districtOverlay?: Phaser.GameObjects.Rectangle;
   private currentDistrict = -1;
+  private trafficCar?: Phaser.GameObjects.Image;
+  private trafficWarning?: Phaser.GameObjects.Container;
+  private victoryGirl?: Phaser.GameObjects.Image;
+  private trafficKills = 0;
+  private trafficThreshold = Phaser.Math.Between(10, 12);
+  private trafficPending = false;
+  private trafficDirection: 1 | -1 = 1;
+  private trafficHitHero = false;
+  private celebrationActive = false;
 
   private started = false;
   private ended = false;
@@ -166,6 +175,8 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
     this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
+    this.load.image("girl-victory", `${root}special-events/girl-victory.svg`);
+    this.load.image("old-driver-car", `${root}special-events/old-driver-car.svg`);
   }
 
   create() {
@@ -575,6 +586,17 @@ class BadCityScene extends Phaser.Scene {
 
   private startRun(startWave: number, resumeCheckpoint = false) {
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficCar = undefined;
+    this.trafficWarning?.destroy(true);
+    this.trafficWarning = undefined;
+    this.victoryGirl?.destroy();
+    this.victoryGirl = undefined;
+    this.trafficKills = 0;
+    this.trafficThreshold = Phaser.Math.Between(10, 12);
+    this.trafficPending = false;
+    this.trafficHitHero = false;
+    this.celebrationActive = false;
     this.started = true;
     this.ended = false;
     this.transitioning = false;
@@ -842,6 +864,10 @@ class BadCityScene extends Phaser.Scene {
     }
 
     const boss = enemy.kind === "boss";
+    if (!boss) {
+      this.trafficKills += 1;
+      if (this.trafficKills >= this.trafficThreshold) this.trafficPending = true;
+    }
     const basePoints = boss ? 1800 : enemy.kind === "heavy" || enemy.kind === "armored" ? 220 : enemy.kind === "agile" ? 160 : 120;
     const comboBonus = Math.max(0, this.comboCount - 1) * 15;
     const points = basePoints + comboBonus;
@@ -853,6 +879,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.state = "defeated";
     enemy.body.enable = false;
     enemy.setVelocity(knockDirection * (boss ? 120 : 135), boss ? -145 : -85);
+    this.createBloodSplat(enemy.x - knockDirection * 12, enemy.y - enemy.displayHeight * 0.5, boss ? 1.25 : 0.9, enemy.depth + 1);
     if (boss) {
       enemy.anims.stop();
       enemy.setTexture("boss-idle-3");
@@ -867,6 +894,7 @@ class BadCityScene extends Phaser.Scene {
     enemy.healthBar.destroy();
     this.clearEnemyAlert(enemy);
     if (boss) {
+      this.startVictoryCelebration();
       this.tweens.add({
         targets: enemy,
         alpha: 0,
@@ -910,6 +938,175 @@ class BadCityScene extends Phaser.Scene {
     if (this.health <= 0) this.endRun();
   }
 
+  private createBloodSplat(x: number, y: number, scale: number, depth: number) {
+    // Short, graphic-novel impact splashes: red droplets and inked streaks, never realistic gore.
+    const splat = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.62, 0.62);
+    splat.fillStyle(0x8e1022, 0.96);
+    splat.fillEllipse(0, 0, 38 * scale, 16 * scale);
+    splat.fillStyle(0xc81832, 0.98);
+    splat.fillEllipse(-5 * scale, -2 * scale, 25 * scale, 10 * scale);
+    for (let i = 0; i < 9; i++) {
+      const angle = (Math.PI * 2 * i) / 9 + Phaser.Math.FloatBetween(-0.2, 0.2);
+      const distance = Phaser.Math.Between(13, 36) * scale;
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance * 0.58;
+      const radius = Phaser.Math.FloatBetween(2.2, 4.8) * scale;
+      splat.fillStyle(i % 3 === 0 ? 0x7d0a1a : 0xe52b43, 0.95);
+      splat.fillCircle(dx, dy, radius);
+      if (i % 2 === 0) {
+        splat.fillTriangle(dx, dy + radius, dx - radius * 0.55, dy + radius * 2.8, dx + radius * 0.55, dy + radius * 2.8);
+      }
+    }
+    splat.lineStyle(Math.max(1.5, 2.2 * scale), 0x970e21, 0.9);
+    for (let i = 0; i < 4; i++) {
+      const dx = Phaser.Math.Between(-24, 24) * scale;
+      const dy = Phaser.Math.Between(-13, 10) * scale;
+      splat.beginPath();
+      splat.moveTo(dx, dy);
+      splat.lineTo(dx + Phaser.Math.Between(-8, 8) * scale, dy + Phaser.Math.Between(7, 17) * scale);
+      splat.strokePath();
+    }
+    this.tweens.add({
+      targets: splat,
+      scaleX: 1.35,
+      scaleY: 1.25,
+      alpha: 0,
+      duration: 390,
+      ease: "Quad.easeOut",
+      onComplete: () => splat.destroy(),
+    });
+  }
+
+  private startVictoryCelebration() {
+    if (this.celebrationActive || this.ended) return;
+    this.celebrationActive = true;
+    this.transitioning = true;
+    this.hero.setVelocity(0, 0);
+    this.hero.play("hero-idle", true);
+
+    const girl = this.add.image(this.hero.x + 260, GROUND_TOP + 2, "girl-victory")
+      .setOrigin(0.5, 1)
+      .setScale(0.38)
+      .setFlipX(true)
+      .setDepth(24);
+    this.victoryGirl = girl;
+
+    const title = this.add.text(WIDTH / 2, 118, "IL VERO VINCITORE!", {
+      fontFamily: "Arial Black, Arial, sans-serif",
+      fontSize: "27px",
+      color: "#ffdf42",
+      stroke: "#2a0712",
+      strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1300).setAlpha(0);
+    this.tweens.add({ targets: title, alpha: 1, duration: 260, ease: "Back.easeOut" });
+
+    this.tweens.add({
+      targets: girl,
+      x: this.hero.x + 68,
+      duration: 720,
+      ease: "Sine.easeOut",
+      onComplete: () => {
+        if (!girl.active || this.ended) return;
+        this.tweens.add({
+          targets: [girl, this.hero],
+          x: [this.hero.x + 54, this.hero.x - 3],
+          angle: [-9, 4],
+          duration: 360,
+          yoyo: true,
+          ease: "Sine.easeInOut",
+          onComplete: () => {
+            if (this.ended) return;
+            const hearts = this.add.text(this.hero.x + 30, GROUND_TOP - 215, "♥  ♥  ♥", {
+              fontFamily: "Arial Black, Arial, sans-serif",
+              fontSize: "28px",
+              color: "#ff4f91",
+              stroke: "#270813",
+              strokeThickness: 5,
+            }).setOrigin(0.5).setDepth(1301);
+            this.tweens.add({ targets: hearts, y: hearts.y - 24, alpha: 0, duration: 1200, ease: "Sine.easeOut", onComplete: () => hearts.destroy() });
+            this.time.delayedCall(1450, () => {
+              if (girl.active) girl.destroy();
+              if (title.active) title.destroy();
+              this.victoryGirl = undefined;
+              this.hero.setAngle(0);
+              this.celebrationActive = false;
+              this.transitioning = false;
+            });
+          },
+        });
+      },
+    });
+  }
+
+  private startTrafficEvent() {
+    if (this.trafficCar || !this.started || this.ended) return;
+    this.trafficPending = false;
+    this.trafficKills = 0;
+    this.trafficThreshold = Phaser.Math.Between(10, 12);
+
+    const warningBack = this.add.rectangle(WIDTH / 2, 132, 500, 56, 0x21080d, 0.94)
+      .setStrokeStyle(3, 0xffc936, 1)
+      .setScrollFactor(0);
+    const warningText = this.add.text(WIDTH / 2, 132, "ATTENZIONE! PAZZO AL VOLANTE!", {
+      fontFamily: "Arial Black, Arial, sans-serif",
+      fontSize: "19px",
+      color: "#ffe04a",
+      stroke: "#14070b",
+      strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0);
+    this.trafficWarning = this.add.container(0, 0, [warningBack, warningText]).setDepth(1320);
+
+    this.time.delayedCall(1050, () => {
+      this.trafficWarning?.destroy(true);
+      this.trafficWarning = undefined;
+      if (!this.started || this.ended) return;
+
+      const viewLeft = this.cameras.main.worldView.x;
+      const viewRight = viewLeft + WIDTH;
+      const fromLeft = Math.random() > 0.5;
+      this.trafficDirection = fromLeft ? 1 : -1;
+      const startX = fromLeft ? viewLeft - 230 : viewRight + 230;
+      const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
+      const car = this.add.image(startX, GROUND_TOP - 3, "old-driver-car")
+        .setOrigin(0.5, 1)
+        .setScale(0.48)
+        .setFlipX(!fromLeft)
+        .setDepth(22);
+      this.trafficCar = car;
+      this.trafficHitHero = false;
+      this.tweens.add({
+        targets: car,
+        x: endX,
+        duration: 1780,
+        ease: "Linear",
+        onComplete: () => {
+          car.destroy();
+          if (this.trafficCar === car) this.trafficCar = undefined;
+        },
+      });
+    });
+  }
+
+  private updateTrafficCar(time: number) {
+    const car = this.trafficCar;
+    if (!car || this.trafficHitHero || !this.hero.active || !this.hero.body.enable) return;
+    const carBounds = car.getBounds();
+    const heroBody = this.hero.body;
+    const heroBounds = new Phaser.Geom.Rectangle(heroBody.x, heroBody.y, heroBody.width, heroBody.height);
+    if (!Phaser.Geom.Intersects.RectangleToRectangle(carBounds, heroBounds)) return;
+
+    // Jumping over the roof is a valid dodge; otherwise the driver clips the hero.
+    if (heroBody.bottom < GROUND_TOP - 42) return;
+    this.trafficHitHero = true;
+    this.damagePlayer(34, time);
+    if (!this.ended) {
+      this.hero.setVelocityX(this.trafficDirection * 235);
+      this.hero.setVelocityY(-165);
+      this.showCombatText(this.hero.x, this.hero.y - 145, "INVESTITO!", "#ffd34a", 19);
+      this.cameras.main.shake(210, 0.008);
+    }
+  }
+
   private async saveProgress(statusMessage: string) {
     this.reportSave("SALVATAGGIO IN CORSO…");
     try {
@@ -937,6 +1134,14 @@ class BadCityScene extends Phaser.Scene {
   private endRun() {
     if (this.ended) return;
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficCar = undefined;
+    this.trafficWarning?.destroy(true);
+    this.trafficWarning = undefined;
+    this.victoryGirl?.destroy();
+    this.victoryGirl = undefined;
+    this.celebrationActive = false;
+    this.transitioning = false;
     this.ended = true;
     this.started = false;
 
@@ -1019,6 +1224,11 @@ class BadCityScene extends Phaser.Scene {
     }
 
     const activeEnemies = this.enemies.getChildren().filter((child) => child.active) as EnemySprite[];
+    const bossActive = activeEnemies.some((enemy) => enemy.kind === "boss" && enemy.state !== "defeated");
+    if (this.trafficPending && !this.trafficCar && !bossActive && !this.bossPending && !this.celebrationActive) {
+      this.startTrafficEvent();
+    }
+    if (this.trafficCar) this.updateTrafficCar(time);
     activeEnemies.forEach((enemy) => {
       if (this.ended || enemy.state === "defeated") return;
       const dx = this.hero.x - enemy.x;
@@ -1257,6 +1467,9 @@ class BadCityScene extends Phaser.Scene {
 
   private onShutdown() {
     this.hideBossWarning();
+    this.trafficCar?.destroy();
+    this.trafficWarning?.destroy(true);
+    this.victoryGirl?.destroy();
     this.enemies?.getChildren().forEach((child) => this.clearEnemyAlert(child as EnemySprite));
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.touch.left = false;
