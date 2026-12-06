@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="560" viewBox="0 0 300 560">
+<defs>
+ <linearGradient id="skin" x2="0.8" y2="1"><stop stop-color="#ffd1a0"/><stop offset=".55" stop-color="#d88b60"/><stop offset="1" stop-color="#8f4b39"/></linearGradient>
+ <linearGradient id="hair" x2=".8" y2="1"><stop stop-color="#29202a"/><stop offset=".45" stop-color="#08090e"/><stop offset="1" stop-color="#4a2635"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff4c54"/><stop offset="1" stop-color="#9f1029"/></linearGradient>
+ <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#18131a" stroke-width="1.5"/></pattern>
+</defs>
+<!-- long hair behind body -->
+<path d="M88 98Q43 93 47 153Q34 218 52 264L33 325Q61 342 83 293L111 195L183 295Q222 322 235 286L207 208Q235 132 190 64Z" fill="url(#hair)" stroke="#08070b" stroke-width="9" stroke-linejoin="round"/>
+<path d="M65 125Q39 191 62 267M81 111Q62 198 82 245M184 94Q207 165 195 235M202 135Q224 207 215 267" fill="none" stroke="#89717b" stroke-width="5" opacity=".55"/>
+<!-- legs -->
+<path d="M94 313Q80 365 86 417L69 488Q61 509 76 518L113 520Q130 512 120 496L130 423L151 353Z" fill="url(#skin)" stroke="#09090d" stroke-width="9" stroke-linejoin="round"/>
+<path d="M151 346Q160 393 175 424L192 493Q197 510 215 511L245 507Q252 493 238 482L222 407Q221 363 201 317Z" fill="url(#skin)" stroke="#09090d" stroke-width="9" stroke-linejoin="round"/>
+<!-- fishnet stockings -->
+<path d="M86 374L123 383L116 494L74 493Z" fill="url(#mesh)" opacity=".85"/>
+<path d="M158 379L209 382L237 490L196 492Z" fill="url(#mesh)" opacity=".85"/>
+<path d="M81 372Q100 383 124 375M158 377Q186 389 211 378" fill="none" stroke="#171219" stroke-width="7"/>
+<!-- boots -->
+<path d="M70 485L116 485L123 522L143 532L140 549L53 549Q42 540 54 526Z" fill="#17181e" stroke="#05060a" stroke-width="9" stroke-linejoin="round"/>
+<path d="M190 481L235 478L246 516L265 529L262 548L177 548Q165 541 177 525Z" fill="#17181e" stroke="#05060a" stroke-width="9" stroke-linejoin="round"/>
+<path d="M58 535H137M181 535H260" stroke="#8d8c91" stroke-width="5"/><path d="M79 498L103 498M197 496L223 496" stroke="#d4c7b5" stroke-width="4"/>
+<!-- torso -->
+<path d="M104 139Q80 153 72 192L88 270Q80 299 91 326Q139 350 188 324L184 270Q209 220 188 164L157 140Z" fill="url(#skin)" stroke="#08080c" stroke-width="10" stroke-linejoin="round"/>
+<!-- red top -->
+<path d="M92 174Q112 152 134 165Q154 155 179 174L190 239Q155 252 96 236Z" fill="url(#red)" stroke="#08080c" stroke-width="9" stroke-linejoin="round"/>
+<path d="M95 175L115 156L135 183L156 157L177 175" fill="none" stroke="#f08c83" stroke-width="6"/>
+<path d="M99 236Q141 245 188 238L194 259Q144 274 91 255Z" fill="#13141a" stroke="#07070a" stroke-width="8"/>
+<!-- arms -->
+<path d="M88 169Q64 174 56 203L37 254Q30 276 47 284Q64 290 72 269L98 218Z" fill="url(#skin)" stroke="#08080d" stroke-width="9" stroke-linejoin="round"/>
+<path d="M179 169Q203 169 213 193L237 233Q250 252 235 267Q218 278 207 255L180 220Z" fill="url(#skin)" stroke="#08080d" stroke-width="9" stroke-linejoin="round"/>
+<!-- fingerless gloves -->
+<path d="M34 258Q45 250 64 266L70 288Q60 304 42 293L30 281Z" fill="#161820" stroke="#08080d" stroke-width="8"/>
+<path d="M215 246Q234 240 246 255L250 276Q235 291 218 278L207 260Z" fill="#161820" stroke="#08080d" stroke-width="8"/>
+<!-- shorts and belt -->
+<path d="M90 254Q143 270 194 252L205 317Q182 344 151 333L140 305L126 338Q99 337 84 316Z" fill="#17191f" stroke="#06070a" stroke-width="10" stroke-linejoin="round"/>
+<path d="M92 263Q142 279 197 263" fill="none" stroke="#8b8178" stroke-width="7"/>
+<path d="M130 269L170 272L169 285L130 282Z" fill="#33343a" stroke="#07080c" stroke-width="5"/><rect x="144" y="270" width="18" height="15" rx="2" fill="#d0b77e" stroke="#101016" stroke-width="4"/>
+<path d="M103 291L120 330M180 290L187 324M113 300L102 323M193 298L185 320" stroke="#8c8a8b" stroke-width="3"/>
+<!-- head and face -->
+<path d="M92 69Q103 27 151 39Q190 47 186 96Q183 135 148 147Q105 141 88 104Z" fill="url(#skin)" stroke="#08080d" stroke-width="9"/>
+<path d="M86 92Q64 42 104 18Q145 -2 179 24Q202 45 189 89Q170 58 147 61Q122 78 90 72Z" fill="url(#hair)" stroke="#07070c" stroke-width="10"/>
+<path d="M103 36Q130 8 167 33M91 61Q74 104 90 142M179 48Q208 80 185 128" fill="none" stroke="#76616e" stroke-width="5"/>
+<path d="M112 92Q123 84 134 91M151 91Q163 84 173 91" fill="none" stroke="#171018" stroke-width="5"/>
+<path d="M121 105Q137 111 148 104" fill="none" stroke="#7b3338" stroke-width="4"/>
+<path d="M140 112Q153 127 165 113" fill="none" stroke="#8e2738" stroke-width="5"/>
+<!-- hoops, skull tattoo, necklace -->
+<circle cx="91" cy="111" r="13" fill="none" stroke="#e8d7b4" stroke-width="5"/><path d="M88 117Q92 124 96 117" fill="none" stroke="#e8d7b4" stroke-width="3"/>
+<path d="M62 192L72 200L67 214L55 206Z" fill="#17141a" stroke="#d7c6a9" stroke-width="3"/>
+<path d="M56 199L69 212M69 199L56 212" stroke="#d7c6a9" stroke-width="2"/>
+<path d="M107 151Q139 163 174 150" fill="none" stroke="#e7c99c" stroke-width="3"/>
+<!-- highlights -->
+<path d="M99 180L87 204L95 222M189 185L205 207M99 264L114 270M157 257L180 264" fill="none" stroke="#ffe0bc" stroke-width="4" opacity=".6"/>
+</svg>
