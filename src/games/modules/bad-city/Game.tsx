@@ -102,9 +102,7 @@ class BadCityScene extends Phaser.Scene {
   private districtLayer?: Phaser.GameObjects.Image;
   private districtOverlay?: Phaser.GameObjects.Rectangle;
   private currentDistrict = -1;
-  private trafficCar?: Phaser.GameObjects.Image;
-  private trafficWheels: Phaser.GameObjects.Image[] = [];
-  private trafficWheelAngle = 0;
+  private trafficCar?: Phaser.GameObjects.Sprite;
   private trafficStreakNextAt = 0;
   private trafficWarning?: Phaser.GameObjects.Container;
   private victoryGirl?: Phaser.GameObjects.Image;
@@ -189,10 +187,10 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
     this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
-    this.load.image("old-driver-car-hd", `${root}special-events/old-driver-car-hd.png`);
-    this.load.image("old-driver-car-final", `${root}special-events/old-driver-car-final.webp`);
-    this.load.image("old-driver-wheel-rear", `${root}special-events/old-driver-wheel-rear.webp`);
-    this.load.image("old-driver-wheel-front", `${root}special-events/old-driver-wheel-front.webp`);
+    this.load.spritesheet("old-driver-car-run", `${root}special-events/old-driver-car-run.webp`, {
+      frameWidth: 512,
+      frameHeight: 288,
+    });
   }
 
   create() {
@@ -369,6 +367,14 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private createAnimations() {
+    if (this.textures.exists("old-driver-car-run")) {
+      this.anims.create({
+        key: "old-driver-car-drive",
+        frames: this.anims.generateFrameNumbers("old-driver-car-run", { start: 0, end: 3 }),
+        frameRate: 7,
+        repeat: -1,
+      });
+    }
     this.anims.create({ key: "hero-idle", frames: [{ key: "hero-idle" }], frameRate: 1, repeat: -1 });
     this.anims.create({ key: "hero-walk", frames: ["hero-walk-1", "hero-walk-2", "hero-walk-3", "hero-walk-2"].map((key) => ({ key })), frameRate: 9, repeat: -1 });
     this.anims.create({ key: "hero-punch", frames: [{ key: "hero-punch" }], frameRate: 1, repeat: 0 });
@@ -604,9 +610,6 @@ class BadCityScene extends Phaser.Scene {
     this.hideBossWarning();
     this.trafficCar?.destroy();
     this.trafficCar = undefined;
-    this.trafficWheels.forEach((wheel) => wheel.destroy());
-    this.trafficWheels = [];
-    this.trafficWheelAngle = 0;
     this.trafficStreakNextAt = 0;
     this.trafficWarning?.destroy(true);
     this.trafficWarning = undefined;
@@ -1149,27 +1152,25 @@ class BadCityScene extends Phaser.Scene {
       const viewRight = viewLeft + WIDTH;
       const fromLeft = Math.random() > 0.5;
       this.trafficDirection = fromLeft ? 1 : -1;
-      const carTexture = this.textures.exists("old-driver-car-final")
-        ? "old-driver-car-final"
-        : this.textures.exists("old-driver-car-hd")
-          ? "old-driver-car-hd"
-          : this.textures.exists("old-driver-car")
-            ? "old-driver-car"
-            : null;
+      const carTexture = this.textures.exists("old-driver-car-run")
+        ? "old-driver-car-run"
+        : this.textures.exists("old-driver-car")
+          ? "old-driver-car"
+          : null;
       if (!carTexture) {
-        console.error("[BAD CITY] Sprite automobile assente: controlla public/games/bad-city/special-events/old-driver-car-hd.png");
+        console.error("[BAD CITY] Sprite automobile assente: controlla public/games/bad-city/special-events/old-driver-car-run.webp");
         this.showCombatText(this.hero.x, this.hero.y - 150, "AUTO NON CARICATA", "#ffd34a", 16);
         return;
       }
-      const carScale = carTexture === "old-driver-car-final"
-        ? 1
-        : carTexture === "old-driver-car-hd" ? 0.23 : 1.34;
-      const car = this.add.image(0, GROUND_TOP - 3, carTexture)
+      const isAnimatedCar = carTexture === "old-driver-car-run";
+      const carScale = isAnimatedCar ? 0.88 : 1.34;
+      const car = this.add.sprite(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
         .setScale(carScale)
         .setFlipX(!fromLeft)
-        .setAngle(fromLeft ? -0.5 : 0.5)
+        .setAngle(fromLeft ? -0.12 : 0.12)
         .setDepth(22);
+      if (isAnimatedCar) car.play("old-driver-car-drive", true);
       car.x = fromLeft ? viewLeft - car.displayWidth * 0.55 : viewRight + car.displayWidth * 0.55;
       this.trafficCarEndX = fromLeft
         ? viewRight + car.displayWidth * 0.55
@@ -1178,140 +1179,106 @@ class BadCityScene extends Phaser.Scene {
       this.trafficHitHero = false;
       this.trafficSmokeNextAt = 0;
       this.trafficStreakNextAt = 0;
-      this.trafficWheelAngle = 0;
-      const hasMatchingWheelArt = this.textures.exists("old-driver-wheel-rear") && this.textures.exists("old-driver-wheel-front");
-      this.trafficWheels = carTexture === "old-driver-car-final" && hasMatchingWheelArt
-        ? [
-            this.createTrafficWheel(car, "old-driver-wheel-rear", 72.7, 136.6),
-            this.createTrafficWheel(car, "old-driver-wheel-front", 229.2, 136.6),
-          ]
-        : [];
       this.cameras.main.shake(120, 0.0028);
     });
-  }
-
-  private createTrafficWheel(
-    car: Phaser.GameObjects.Image,
-    textureKey: string,
-    frameX: number,
-    frameY: number,
-  ) {
-    // Hub artwork is cropped from this exact car sprite, so the rims match its line work and lighting.
-    const scale = car.scaleX;
-    const wheel = this.add.image(
-      car.x - car.displayWidth / 2 + frameX * scale,
-      car.y - car.displayHeight + frameY * scale,
-      textureKey,
-    ).setOrigin(0.5).setScale(scale * 0.895).setDepth(car.depth + 0.6);
-    return wheel;
   }
 
   private updateTrafficCar(time: number, delta: number) {
     const car = this.trafficCar;
     if (!car) return;
 
-    // Slower, readable drive-by. The wheel hubs rotate inside the original tire artwork.
+    // A readable drive-by: the car travels more slowly while the sprite animates its rotating wheels.
     const frameDelta = Phaser.Math.Clamp(delta, 0, 40);
-    car.x += this.trafficDirection * 760 * (frameDelta / 1000);
-    car.y = GROUND_TOP - 3 + Math.sin(time / 86) * 1.25;
-    car.setAngle(this.trafficDirection * (0.45 + Math.sin(time / 118) * 0.7));
-    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.034;
-    this.trafficWheels.forEach((wheel, index) => {
-      const frameX = index === 0 ? 72.7 : 229.2;
-      const localX = frameX * car.scaleX;
-      wheel.x = car.flipX
-        ? car.x + car.displayWidth / 2 - localX
-        : car.x - car.displayWidth / 2 + localX;
-      wheel.y = car.y - car.displayHeight + 136.6 * car.scaleY;
-      wheel.setRotation(this.trafficWheelAngle);
-    });
+    car.x += this.trafficDirection * 470 * (frameDelta / 1000);
+    car.y = GROUND_TOP - 3 + Math.sin(time / 155) * 0.55;
+    car.setAngle(this.trafficDirection * (0.12 + Math.sin(time / 210) * 0.14));
 
-    // Short, sharp streaks behind the rear of the moving vehicle.
+    // Keep motion accents restrained; the wheel animation carries most of the movement.
     if (time >= this.trafficStreakNextAt) {
-      this.trafficStreakNextAt = time + 112;
-      const streakX = car.x - this.trafficDirection * car.displayWidth * 0.42;
-      const streakY = car.y - car.displayHeight * 0.22 + Phaser.Math.Between(-12, 12);
+      this.trafficStreakNextAt = time + 180;
+      const streakX = car.x - this.trafficDirection * car.displayWidth * 0.43;
+      const streakY = car.y - car.displayHeight * 0.18 + Phaser.Math.Between(-5, 5);
       const streak = this.add.graphics().setPosition(streakX, streakY).setDepth(car.depth - 0.2);
-      for (let i = 0; i < 3; i++) {
-        streak.lineStyle(i === 0 ? 2.2 : 1.2, i === 0 ? 0xffe6a3 : 0xf7a76c, 0.48 - i * 0.09);
-        streak.beginPath();
-        streak.moveTo(this.trafficDirection * 5, (i - 1) * 7);
-        streak.lineTo(this.trafficDirection * 24, (i - 1) * 6 + Phaser.Math.Between(-2, 2));
-        streak.strokePath();
-      }
+      streak.lineStyle(1.5, 0xffdca0, 0.28);
+      streak.lineBetween(this.trafficDirection * 3, -3, this.trafficDirection * 17, -3);
+      streak.lineStyle(1, 0xf3a37b, 0.2);
+      streak.lineBetween(this.trafficDirection * 1, 3, this.trafficDirection * 13, 3);
       this.tweens.add({
         targets: streak,
-        x: streak.x - this.trafficDirection * 34,
+        x: streak.x - this.trafficDirection * 24,
         alpha: 0,
-        duration: 230,
+        duration: 210,
         ease: "Quad.easeOut",
         onComplete: () => streak.destroy(),
       });
     }
+
     if (
       (this.trafficDirection > 0 && car.x >= this.trafficCarEndX) ||
       (this.trafficDirection < 0 && car.x <= this.trafficCarEndX)
     ) {
       car.destroy();
-      this.trafficWheels.forEach((wheel) => wheel.destroy());
-      this.trafficWheels = [];
       this.trafficCar = undefined;
       return;
     }
     if (!this.hero.active || !this.hero.body.enable) return;
 
-    // Animated tire smoke trails behind the rear wheel while the sedan skids across the street.
+    // A smaller, correctly placed puff trails the rear wheel rather than the car's underside.
     if (time >= this.trafficSmokeNextAt) {
-      this.trafficSmokeNextAt = time + 86;
-      const rearX = car.x - this.trafficDirection * car.displayWidth * 0.36;
+      this.trafficSmokeNextAt = time + 125;
+      const rearX = car.x - this.trafficDirection * car.displayWidth * 0.39;
+      const rearY = car.y - car.displayHeight * 0.23;
       const puff = this.add.ellipse(
-        rearX + Phaser.Math.Between(-8, 8),
-        GROUND_TOP - Phaser.Math.Between(18, 34),
-        Phaser.Math.Between(18, 30),
-        Phaser.Math.Between(12, 19),
+        rearX + Phaser.Math.Between(-4, 4),
+        rearY + Phaser.Math.Between(-3, 3),
+        Phaser.Math.Between(13, 19),
+        Phaser.Math.Between(8, 12),
         0xd8d9df,
-        Phaser.Math.FloatBetween(0.34, 0.54),
-      ).setDepth(21);
+        Phaser.Math.FloatBetween(0.22, 0.34),
+      ).setDepth(car.depth - 0.1);
       this.tweens.add({
         targets: puff,
-        x: puff.x - this.trafficDirection * Phaser.Math.Between(38, 70),
-        y: puff.y - Phaser.Math.Between(20, 42),
+        x: puff.x - this.trafficDirection * Phaser.Math.Between(24, 42),
+        y: puff.y - Phaser.Math.Between(10, 22),
         alpha: 0,
-        scaleX: 2.2,
-        scaleY: 1.8,
-        duration: 560,
+        scaleX: 1.8,
+        scaleY: 1.55,
+        duration: 470,
         ease: "Sine.easeOut",
         onComplete: () => puff.destroy(),
       });
 
-      // Dark rubber streaks and brief amber sparks make the pass read as a real skid.
+      // A restrained rubber trace anchors the pass to the road.
       const skid = this.add.ellipse(
         rearX,
-        GROUND_TOP - 3,
-        Phaser.Math.Between(34, 58),
-        Phaser.Math.Between(4, 7),
+        GROUND_TOP - 2,
+        Phaser.Math.Between(24, 36),
+        3,
         0x141116,
-        0.62,
-      ).setDepth(19).setRotation(Phaser.Math.FloatBetween(-0.025, 0.025));
-      this.tweens.add({ targets: skid, alpha: 0, duration: 1350, ease: "Sine.easeOut", onComplete: () => skid.destroy() });
+        0.3,
+      ).setDepth(car.depth - 0.5);
+      this.tweens.add({
+        targets: skid,
+        alpha: 0,
+        duration: 900,
+        ease: "Sine.easeOut",
+        onComplete: () => skid.destroy(),
+      });
 
-      if (Math.random() < 0.38) {
-        const sparks = this.add.graphics().setPosition(rearX, GROUND_TOP - 8).setDepth(23);
-        for (let i = 0; i < 5; i++) {
-          const sx = Phaser.Math.Between(-7, 7);
-          const sy = Phaser.Math.Between(-2, 3);
-          sparks.lineStyle(Phaser.Math.FloatBetween(1.2, 2.5), i % 2 ? 0xffad27 : 0xffe26b, 0.95);
-          sparks.beginPath();
-          sparks.moveTo(sx, sy);
-          sparks.lineTo(sx - this.trafficDirection * Phaser.Math.Between(9, 24), sy - Phaser.Math.Between(4, 13));
-          sparks.strokePath();
+      if (Math.random() < 0.16) {
+        const sparks = this.add.graphics().setPosition(rearX, GROUND_TOP - 5).setDepth(car.depth + 0.1);
+        for (let i = 0; i < 3; i++) {
+          const sx = Phaser.Math.Between(-3, 3);
+          const sy = Phaser.Math.Between(-2, 2);
+          sparks.lineStyle(Phaser.Math.FloatBetween(1, 1.6), 0xffc95b, 0.72);
+          sparks.lineBetween(sx, sy, sx - this.trafficDirection * Phaser.Math.Between(6, 12), sy - Phaser.Math.Between(2, 7));
         }
         this.tweens.add({
           targets: sparks,
-          x: sparks.x - this.trafficDirection * 24,
-          y: sparks.y - 7,
+          x: sparks.x - this.trafficDirection * 15,
+          y: sparks.y - 4,
           alpha: 0,
-          duration: 250,
+          duration: 190,
           onComplete: () => sparks.destroy(),
         });
       }
@@ -1367,9 +1334,6 @@ class BadCityScene extends Phaser.Scene {
     this.hideBossWarning();
     this.trafficCar?.destroy();
     this.trafficCar = undefined;
-    this.trafficWheels.forEach((wheel) => wheel.destroy());
-    this.trafficWheels = [];
-    this.trafficWheelAngle = 0;
     this.trafficStreakNextAt = 0;
     this.trafficWarning?.destroy(true);
     this.trafficWarning = undefined;
@@ -1724,8 +1688,7 @@ class BadCityScene extends Phaser.Scene {
   private onShutdown() {
     this.hideBossWarning();
     this.trafficCar?.destroy();
-    this.trafficWheels.forEach((wheel) => wheel.destroy());
-    this.trafficWheels = [];
+    this.trafficCar = undefined;
     this.trafficWarning?.destroy(true);
     this.victoryGirl?.destroy();
     this.victoryOverlay?.destroy(true);
