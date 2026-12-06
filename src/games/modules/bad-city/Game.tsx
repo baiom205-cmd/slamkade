@@ -1022,8 +1022,8 @@ class BadCityScene extends Phaser.Scene {
     this.updateHud();
 
     const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.88).setScrollFactor(0).setAlpha(0);
-    const frame = this.add.rectangle(224, 276, 426, 450, 0x120a18, 1).setStrokeStyle(4, 0xffc936, 1).setScrollFactor(0);
-    const art = this.add.image(224, 276, "victory-couple").setDisplaySize(410, 422).setScrollFactor(0).setAlpha(0);
+    const frame = this.add.rectangle(190, 276, 258, 270, 0x120a18, 1).setStrokeStyle(4, 0xffc936, 1).setScrollFactor(0);
+    const art = this.add.image(190, 276, "victory-couple").setDisplaySize(240, 248).setScrollFactor(0).setAlpha(0);
     this.victoryGirl = art;
 
     const title = this.add.text(690, 92, "IL VERO", {
@@ -1105,7 +1105,7 @@ class BadCityScene extends Phaser.Scene {
       const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
       const car = this.add.image(startX, GROUND_TOP - 3, "old-driver-car")
         .setOrigin(0.5, 1)
-        .setScale(1.08)
+        .setScale(1.22)
         .setFlipX(!fromLeft)
         .setDepth(22);
       this.trafficCar = car;
