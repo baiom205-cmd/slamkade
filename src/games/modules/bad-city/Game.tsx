@@ -103,6 +103,9 @@ class BadCityScene extends Phaser.Scene {
   private districtOverlay?: Phaser.GameObjects.Rectangle;
   private currentDistrict = -1;
   private trafficCar?: Phaser.GameObjects.Image;
+  private trafficWheels: Phaser.GameObjects.Container[] = [];
+  private trafficWheelAngle = 0;
+  private trafficStreakNextAt = 0;
   private trafficWarning?: Phaser.GameObjects.Container;
   private victoryGirl?: Phaser.GameObjects.Image;
   private trafficKills = 0;
@@ -598,6 +601,10 @@ class BadCityScene extends Phaser.Scene {
     this.hideBossWarning();
     this.trafficCar?.destroy();
     this.trafficCar = undefined;
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
+    this.trafficWheelAngle = 0;
+    this.trafficStreakNextAt = 0;
     this.trafficWarning?.destroy(true);
     this.trafficWarning = undefined;
     this.victoryGirl?.destroy();
@@ -1163,22 +1170,96 @@ class BadCityScene extends Phaser.Scene {
       this.trafficCar = car;
       this.trafficHitHero = false;
       this.trafficSmokeNextAt = 0;
+      this.trafficStreakNextAt = 0;
+      this.trafficWheelAngle = 0;
+      this.trafficWheels = [
+        this.createTrafficWheel(car, -0.05, -0.205),
+        this.createTrafficWheel(car, 0.285, -0.205),
+      ];
       this.cameras.main.shake(120, 0.0028);
     });
+  }
+
+  private createTrafficWheel(car: Phaser.GameObjects.Image, xRatio: number, yRatio: number) {
+    const wheel = this.add.container(
+      car.x + (car.flipX ? -1 : 1) * car.displayWidth * xRatio,
+      car.y + car.displayHeight * yRatio,
+    ).setDepth(car.depth + 0.6);
+
+    const radius = car.displayHeight * 0.115;
+    const art = this.add.graphics();
+    art.fillStyle(0x111217, 1);
+    art.fillCircle(0, 0, radius);
+    art.lineStyle(Math.max(2, radius * 0.12), 0x08090d, 1);
+    art.strokeCircle(0, 0, radius);
+    art.fillStyle(0x373b43, 1);
+    art.fillCircle(0, 0, radius * 0.68);
+    art.lineStyle(Math.max(1.5, radius * 0.075), 0xa5a9ae, 0.95);
+    art.strokeCircle(0, 0, radius * 0.67);
+
+    // Six asymmetric metal spokes make the wheel rotation easy to read at game speed.
+    art.lineStyle(Math.max(2, radius * 0.15), 0xc3c5c8, 0.98);
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 * i) / 6;
+      art.beginPath();
+      art.moveTo(Math.cos(angle) * radius * 0.18, Math.sin(angle) * radius * 0.18);
+      art.lineTo(Math.cos(angle + 0.14) * radius * 0.58, Math.sin(angle + 0.14) * radius * 0.58);
+      art.strokePath();
+    }
+    art.fillStyle(0x15181e, 1);
+    art.fillCircle(0, 0, radius * 0.2);
+    art.lineStyle(Math.max(1, radius * 0.06), 0xf0c66c, 0.95);
+    art.strokeCircle(0, 0, radius * 0.2);
+    wheel.add(art);
+    return wheel;
   }
 
   private updateTrafficCar(time: number, delta: number) {
     const car = this.trafficCar;
     if (!car) return;
 
-    // Move the vehicle through world space every frame; no rocking-in-place tween.
-    car.x += this.trafficDirection * 1320 * (Phaser.Math.Clamp(delta, 0, 40) / 1000);
-    car.y = GROUND_TOP - 3 + Math.sin(time / 55) * 1.1;
+    // Visible speed: rotating wheels, active chassis suspension and a rapid drive-by.
+    const frameDelta = Phaser.Math.Clamp(delta, 0, 40);
+    car.x += this.trafficDirection * 1580 * (frameDelta / 1000);
+    car.y = GROUND_TOP - 3 + Math.sin(time / 38) * 2.4;
+    car.setAngle(this.trafficDirection * (1.3 + Math.sin(time / 62) * 1.8));
+    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.018;
+    this.trafficWheels.forEach((wheel, index) => {
+      const xRatio = index === 0 ? -0.05 : 0.285;
+      wheel.x = car.x + (car.flipX ? -1 : 1) * car.displayWidth * xRatio;
+      wheel.y = car.y + car.displayHeight * -0.205;
+      wheel.setRotation(this.trafficWheelAngle);
+    });
+
+    // Short, sharp streaks behind the rear of the moving vehicle.
+    if (time >= this.trafficStreakNextAt) {
+      this.trafficStreakNextAt = time + 58;
+      const streakX = car.x - this.trafficDirection * car.displayWidth * 0.42;
+      const streakY = car.y - car.displayHeight * 0.22 + Phaser.Math.Between(-12, 12);
+      const streak = this.add.graphics().setPosition(streakX, streakY).setDepth(car.depth - 0.2);
+      for (let i = 0; i < 3; i++) {
+        streak.lineStyle(i === 0 ? 3 : 1.7, i === 0 ? 0xffe6a3 : 0xf7a76c, 0.74 - i * 0.14);
+        streak.beginPath();
+        streak.moveTo(this.trafficDirection * 5, (i - 1) * 7);
+        streak.lineTo(this.trafficDirection * 35, (i - 1) * 7 + Phaser.Math.Between(-3, 3));
+        streak.strokePath();
+      }
+      this.tweens.add({
+        targets: streak,
+        x: streak.x - this.trafficDirection * 52,
+        alpha: 0,
+        duration: 190,
+        ease: "Quad.easeOut",
+        onComplete: () => streak.destroy(),
+      });
+    }
     if (
       (this.trafficDirection > 0 && car.x >= this.trafficCarEndX) ||
       (this.trafficDirection < 0 && car.x <= this.trafficCarEndX)
     ) {
       car.destroy();
+      this.trafficWheels.forEach((wheel) => wheel.destroy());
+      this.trafficWheels = [];
       this.trafficCar = undefined;
       return;
     }
@@ -1291,6 +1372,10 @@ class BadCityScene extends Phaser.Scene {
     this.hideBossWarning();
     this.trafficCar?.destroy();
     this.trafficCar = undefined;
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
+    this.trafficWheelAngle = 0;
+    this.trafficStreakNextAt = 0;
     this.trafficWarning?.destroy(true);
     this.trafficWarning = undefined;
     this.victoryGirl?.destroy();
@@ -1644,6 +1729,8 @@ class BadCityScene extends Phaser.Scene {
   private onShutdown() {
     this.hideBossWarning();
     this.trafficCar?.destroy();
+    this.trafficWheels.forEach((wheel) => wheel.destroy());
+    this.trafficWheels = [];
     this.trafficWarning?.destroy(true);
     this.victoryGirl?.destroy();
     this.victoryOverlay?.destroy(true);
