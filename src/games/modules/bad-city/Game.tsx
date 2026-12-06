@@ -1171,7 +1171,7 @@ class BadCityScene extends Phaser.Scene {
         return;
       }
       const isAnimatedCar = carTexture === "old-driver-car-frame-1";
-      const carScale = isAnimatedCar ? 1.34 : 1.34;
+      const carScale = isAnimatedCar ? 1.49 : 1.34;
       const car = this.add.sprite(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
         .setScale(carScale)
