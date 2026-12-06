@@ -188,8 +188,8 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
     this.load.spritesheet("old-driver-car-run", `${root}special-events/old-driver-car-run.webp`, {
-      frameWidth: 512,
-      frameHeight: 288,
+      frameWidth: 384,
+      frameHeight: 216,
     });
   }
 
@@ -371,7 +371,7 @@ class BadCityScene extends Phaser.Scene {
       this.anims.create({
         key: "old-driver-car-drive",
         frames: this.anims.generateFrameNumbers("old-driver-car-run", { start: 0, end: 3 }),
-        frameRate: 7,
+        frameRate: 6,
         repeat: -1,
       });
     }
@@ -1163,7 +1163,7 @@ class BadCityScene extends Phaser.Scene {
         return;
       }
       const isAnimatedCar = carTexture === "old-driver-car-run";
-      const carScale = isAnimatedCar ? 0.88 : 1.34;
+      const carScale = isAnimatedCar ? 1.12 : 1.34;
       const car = this.add.sprite(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
         .setScale(carScale)
@@ -1189,9 +1189,9 @@ class BadCityScene extends Phaser.Scene {
 
     // A readable drive-by: the car travels more slowly while the sprite animates its rotating wheels.
     const frameDelta = Phaser.Math.Clamp(delta, 0, 40);
-    car.x += this.trafficDirection * 470 * (frameDelta / 1000);
-    car.y = GROUND_TOP - 3 + Math.sin(time / 155) * 0.55;
-    car.setAngle(this.trafficDirection * (0.12 + Math.sin(time / 210) * 0.14));
+    car.x += this.trafficDirection * 380 * (frameDelta / 1000);
+    car.y = GROUND_TOP - 3 + Math.sin(time / 180) * 0.35;
+    car.setAngle(this.trafficDirection * (0.08 + Math.sin(time / 240) * 0.09));
 
     // Keep motion accents restrained; the wheel animation carries most of the movement.
     if (time >= this.trafficStreakNextAt) {
