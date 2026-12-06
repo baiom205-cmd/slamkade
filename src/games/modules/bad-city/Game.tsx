@@ -1179,7 +1179,8 @@ class BadCityScene extends Phaser.Scene {
       this.trafficSmokeNextAt = 0;
       this.trafficStreakNextAt = 0;
       this.trafficWheelAngle = 0;
-      this.trafficWheels = carTexture === "old-driver-car-final"
+      const hasMatchingWheelArt = this.textures.exists("old-driver-wheel-rear") && this.textures.exists("old-driver-wheel-front");
+      this.trafficWheels = carTexture === "old-driver-car-final" && hasMatchingWheelArt
         ? [
             this.createTrafficWheel(car, "old-driver-wheel-rear", 72.7, 136.6),
             this.createTrafficWheel(car, "old-driver-wheel-front", 229.2, 136.6),
@@ -1201,7 +1202,7 @@ class BadCityScene extends Phaser.Scene {
       car.x - car.displayWidth / 2 + frameX * scale,
       car.y - car.displayHeight + frameY * scale,
       textureKey,
-    ).setOrigin(0.5).setScale(scale).setDepth(car.depth + 0.6);
+    ).setOrigin(0.5).setScale(scale * 0.895).setDepth(car.depth + 0.6);
     return wheel;
   }
 
@@ -1214,10 +1215,13 @@ class BadCityScene extends Phaser.Scene {
     car.x += this.trafficDirection * 760 * (frameDelta / 1000);
     car.y = GROUND_TOP - 3 + Math.sin(time / 86) * 1.25;
     car.setAngle(this.trafficDirection * (0.45 + Math.sin(time / 118) * 0.7));
-    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.03;
+    this.trafficWheelAngle += this.trafficDirection * frameDelta * 0.034;
     this.trafficWheels.forEach((wheel, index) => {
       const frameX = index === 0 ? 72.7 : 229.2;
-      wheel.x = car.x - car.displayWidth / 2 + frameX * car.scaleX;
+      const localX = frameX * car.scaleX;
+      wheel.x = car.flipX
+        ? car.x + car.displayWidth / 2 - localX
+        : car.x - car.displayWidth / 2 + localX;
       wheel.y = car.y - car.displayHeight + 136.6 * car.scaleY;
       wheel.setRotation(this.trafficWheelAngle);
     });
