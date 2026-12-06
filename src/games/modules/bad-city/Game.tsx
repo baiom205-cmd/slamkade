@@ -157,6 +157,9 @@ class BadCityScene extends Phaser.Scene {
 
   preload() {
     const root = "/games/bad-city/";
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.error("[BAD CITY] Impossibile caricare asset:", file.key, file.src);
+    });
     ["idle", "walk-1", "walk-2", "walk-3", "guard", "punch", "hook", "kick"].forEach((frame) => {
       this.load.image(`hero-${frame}`, `${root}hero-${frame}.png`);
     });
@@ -181,6 +184,7 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
     this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
+    this.load.image("old-driver-car-hd", `${root}special-events/old-driver-car-hd.png`);
   }
 
   create() {
@@ -946,65 +950,77 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private createBloodSplat(x: number, y: number, scale: number, depth: number) {
-    // Large, stylized action-comic blood burst: sharp inked star, spray trails and droplets.
-    const burst = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.66, 0.66);
-    const points: Phaser.Geom.Point[] = [];
-    const spikes = 22;
-    const outerRadius = 78 * scale;
-    const innerRadius = 30 * scale;
-    for (let i = 0; i < spikes * 2; i++) {
-      const angle = (Math.PI * 2 * i) / (spikes * 2) - Math.PI / 2;
-      const radius = i % 2 === 0 ? outerRadius * Phaser.Math.FloatBetween(0.78, 1.08) : innerRadius * Phaser.Math.FloatBetween(0.78, 1.18);
-      points.push(new Phaser.Geom.Point(Math.cos(angle) * radius, Math.sin(angle) * radius));
-    }
-    burst.fillStyle(0x16070d, 0.98);
-    burst.lineStyle(4 * scale, 0x16070d, 1);
-    burst.beginPath();
-    burst.moveTo(points[0].x, points[0].y);
-    points.slice(1).forEach((point) => burst.lineTo(point.x, point.y));
-    burst.closePath();
-    burst.fillPath();
-    burst.strokePath();
-    burst.fillStyle(0x850d22, 1);
-    burst.fillPoints(points.map((point) => new Phaser.Geom.Point(point.x * 0.78, point.y * 0.78)), true);
-    burst.fillStyle(0xd51b36, 0.98);
-    burst.fillEllipse(-3 * scale, -1 * scale, 38 * scale, 28 * scale);
-    burst.fillStyle(0xf34852, 0.92);
-    burst.fillEllipse(-7 * scale, -5 * scale, 19 * scale, 12 * scale);
+    // Layered hand-inked splatter: uneven pools, teardrop spray and thin streaks.
+    // Avoid the previous sharp radial star, which read as a neon explosion.
+    const ink = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(scale, scale);
+    const blobs = [
+      { x: 0, y: 0, w: 42, h: 26, r: -0.18 },
+      { x: -18, y: -7, w: 25, h: 18, r: 0.35 },
+      { x: 19, y: -5, w: 29, h: 17, r: -0.5 },
+      { x: 8, y: 11, w: 22, h: 13, r: 0.2 },
+      { x: -30, y: 8, w: 15, h: 10, r: -0.7 },
+      { x: 34, y: 8, w: 13, h: 9, r: 0.45 },
+    ];
+    ink.fillStyle(0x25030c, 0.96);
+    blobs.forEach((b) => ink.fillEllipse(b.x + 2, b.y + 2, b.w + 5, b.h + 5));
+    ink.fillStyle(0x850d22, 0.98);
+    blobs.forEach((b) => ink.fillEllipse(b.x, b.y, b.w, b.h));
+    ink.fillStyle(0xc81735, 0.98);
+    ink.fillEllipse(-2, -3, 32, 18);
+    ink.fillStyle(0xf13b4c, 0.82);
+    ink.fillEllipse(-8, -7, 13, 6);
 
-    for (let i = 0; i < 22; i++) {
-      const angle = (Math.PI * 2 * i) / 22 + Phaser.Math.FloatBetween(-0.2, 0.2);
-      const distance = Phaser.Math.Between(46, 128) * scale;
+    // Fine, tapered spray marks with irregular lengths and directions.
+    for (let i = 0; i < 13; i++) {
+      const angle = Phaser.Math.FloatBetween(-Math.PI, Math.PI);
+      const distance = Phaser.Math.Between(24, 76);
       const dx = Math.cos(angle) * distance;
       const dy = Math.sin(angle) * distance * 0.72;
-      const radius = Phaser.Math.FloatBetween(3.2, 7.8) * scale;
-      const drop = this.add.ellipse(x, y, radius * 1.55, radius * 2.1, i % 4 === 0 ? 0x760a1b : 0xd71937, 0.98)
-        .setRotation(angle + Math.PI / 2)
-        .setDepth(depth + 0.2);
+      const length = Phaser.Math.Between(7, 19);
+      const width = Phaser.Math.FloatBetween(1.4, 3.2);
+      ink.fillStyle(i % 3 === 0 ? 0x76091d : 0xd51b36, 0.96);
+      ink.fillPoints([
+        new Phaser.Geom.Point(dx, dy),
+        new Phaser.Geom.Point(dx + Math.cos(angle) * length, dy + Math.sin(angle) * length + width),
+        new Phaser.Geom.Point(dx + Math.cos(angle + 1.6) * width, dy + Math.sin(angle + 1.6) * width),
+      ], true);
+    }
+
+    // Individual droplets travel outward and fall, rather than forming a perfect star.
+    for (let i = 0; i < 17; i++) {
+      const angle = Phaser.Math.FloatBetween(-Math.PI, Math.PI);
+      const distance = Phaser.Math.Between(26, 92);
+      const radius = Phaser.Math.FloatBetween(2.2, 5.3);
+      const drop = this.add.ellipse(
+        x + Math.cos(angle) * 12,
+        y + Math.sin(angle) * 9,
+        radius * 1.35,
+        radius * 2.2,
+        i % 4 === 0 ? 0x76091d : 0xd51b36,
+        0.96,
+      ).setRotation(angle + Math.PI / 2).setDepth(depth + 0.3);
       this.tweens.add({
         targets: drop,
-        x: x + dx,
-        y: y + dy + 15 * scale,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance * 0.58 + 18,
         alpha: 0,
-        scaleX: 0.62,
-        scaleY: 1.45,
-        duration: Phaser.Math.Between(330, 560),
+        scaleX: 0.72,
+        scaleY: 1.35,
+        duration: Phaser.Math.Between(330, 540),
         ease: "Cubic.easeOut",
         onComplete: () => drop.destroy(),
       });
     }
 
-    const pool = this.add.ellipse(x + Phaser.Math.Between(-12, 12), GROUND_TOP - 4, 82 * scale, 11 * scale, 0x8f0b20, 0.82)
+    // A small wet mark grounds the effect on the street without leaving a giant oval.
+    const pool = this.add.ellipse(x + Phaser.Math.Between(-8, 8), GROUND_TOP - 3, 68 * scale, 8 * scale, 0x8e0b22, 0.68)
       .setDepth(depth - 0.1);
-    this.tweens.add({ targets: pool, scaleX: 1.28, alpha: 0, duration: 1500, delay: 350, ease: "Sine.easeOut", onComplete: () => pool.destroy() });
     this.tweens.add({
-      targets: burst,
-      scaleX: 1.55,
-      scaleY: 1.42,
+      targets: [ink, pool],
       alpha: 0,
-      duration: 510,
-      ease: "Quad.easeOut",
-      onComplete: () => burst.destroy(),
+      duration: 620,
+      ease: "Sine.easeOut",
+      onComplete: () => { ink.destroy(); pool.destroy(); },
     });
   }
 
@@ -1024,10 +1040,19 @@ class BadCityScene extends Phaser.Scene {
     this.updateHud();
 
     const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.82).setScrollFactor(0).setAlpha(0);
-    const frame = this.add.rectangle(190, 274, 316, 474, 0x120a18, 1).setStrokeStyle(4, 0xff3d91, 1).setScrollFactor(0);
-    const victoryTexture = this.textures.exists("victory-couple-hd") ? "victory-couple-hd" : "victory-couple";
-    const art = this.add.image(135, 274, victoryTexture).setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0);
-    this.victoryGirl = art;
+    const victoryTexture = this.textures.exists("victory-couple-hd")
+      ? "victory-couple-hd"
+      : this.textures.exists("victory-couple")
+        ? "victory-couple"
+        : null;
+    const frame = victoryTexture
+      ? this.add.rectangle(190, 274, 316, 474, 0x120a18, 1).setStrokeStyle(4, 0xff3d91, 1).setScrollFactor(0)
+      : undefined;
+    const art = victoryTexture
+      ? this.add.image(135, 274, victoryTexture).setDisplaySize(296, 444).setScrollFactor(0).setAlpha(0)
+      : undefined;
+    if (art) this.victoryGirl = art;
+    if (!art) console.error("[BAD CITY] Immagine della ragazza assente: controlla public/games/bad-city/special-events/victory-couple-hd.png");
 
     const title = this.add.text(690, 92, "IL VERO", {
       fontFamily: "Arial Black, Arial, sans-serif", fontSize: "39px", color: "#ffffff", stroke: "#170611", strokeThickness: 9,
@@ -1037,7 +1062,9 @@ class BadCityScene extends Phaser.Scene {
     }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
     const card = this.add.rectangle(690, 330, 426, 230, 0x160c1b, 0.97).setStrokeStyle(4, 0xf3c64b, 1).setScrollFactor(0);
 
-    const overlayItems: Phaser.GameObjects.GameObject[] = [shade, frame, art, title, title2, card];
+    const overlayItems: Phaser.GameObjects.GameObject[] = [shade, title, title2, card];
+    if (frame) overlayItems.push(frame);
+    if (art) overlayItems.push(art);
     const rowY = [257, 303, 349];
     const labels = ["BONUS WAVE", "BOSS SCONFITTO", "BACIO SPECIALE"];
     const values = [waveBonus, bossBonus, kissBonus];
@@ -1067,7 +1094,7 @@ class BadCityScene extends Phaser.Scene {
     const heart = this.add.text(190, 42, "♥", { fontFamily: "Arial Black, Arial, sans-serif", fontSize: "40px", color: "#ff3d91", stroke: "#2b0717", strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
     overlay.add(heart);
     this.tweens.add({ targets: shade, alpha: 1, duration: 220, ease: "Sine.easeOut" });
-    this.tweens.add({ targets: art, x: 190, alpha: 1, scaleX: art.scaleX * 1.035, scaleY: art.scaleY * 1.035, duration: 620, ease: "Back.easeOut" });
+    if (art) this.tweens.add({ targets: art, x: 190, alpha: 1, scaleX: art.scaleX * 1.035, scaleY: art.scaleY * 1.035, duration: 620, ease: "Back.easeOut" });
     this.tweens.add({ targets: heart, alpha: 1, y: 30, duration: 480, yoyo: true, repeat: 2, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: [title, title2], alpha: 1, duration: 460, ease: "Back.easeOut" });
 
@@ -1109,9 +1136,20 @@ class BadCityScene extends Phaser.Scene {
       this.trafficDirection = fromLeft ? 1 : -1;
       const startX = fromLeft ? viewLeft - 230 : viewRight + 230;
       const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
-      const car = this.add.image(startX, GROUND_TOP - 3, "old-driver-car")
+      const carTexture = this.textures.exists("old-driver-car-hd")
+        ? "old-driver-car-hd"
+        : this.textures.exists("old-driver-car")
+          ? "old-driver-car"
+          : null;
+      if (!carTexture) {
+        console.error("[BAD CITY] Sprite automobile assente: controlla public/games/bad-city/special-events/old-driver-car-hd.png");
+        this.showCombatText(this.hero.x, this.hero.y - 150, "AUTO NON CARICATA", "#ffd34a", 16);
+        return;
+      }
+      const carScale = carTexture === "old-driver-car-hd" ? 0.23 : 1.34;
+      const car = this.add.image(startX, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
-        .setScale(1.34)
+        .setScale(carScale)
         .setFlipX(!fromLeft)
         .setDepth(22);
       this.trafficCar = car;
