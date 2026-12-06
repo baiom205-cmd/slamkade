@@ -1008,13 +1008,15 @@ class BadCityScene extends Phaser.Scene {
       onComplete: () => {
         if (!girl.active || this.ended) return;
         this.tweens.add({
-          targets: [girl, this.hero],
-          x: [this.hero.x + 54, this.hero.x - 3],
-          angle: [-9, 4],
+          targets: girl,
+          x: this.hero.x + 52,
+          y: GROUND_TOP - 5,
+          angle: -10,
           duration: 360,
           yoyo: true,
           ease: "Sine.easeInOut",
           onComplete: () => {
+            this.tweens.add({ targets: this.hero, angle: -4, duration: 170, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
             if (this.ended) return;
             const hearts = this.add.text(this.hero.x + 30, GROUND_TOP - 215, "♥  ♥  ♥", {
               fontFamily: "Arial Black, Arial, sans-serif",
