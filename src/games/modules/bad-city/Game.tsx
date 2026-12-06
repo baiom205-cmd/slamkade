@@ -187,9 +187,11 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
     this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
-    this.load.spritesheet("old-driver-car-run", `${root}special-events/old-driver-car-run.webp`, {
-      frameWidth: 320,
-      frameHeight: 180,
+    [1, 2, 3, 4].forEach((frame) => {
+      this.load.image(
+        `old-driver-car-frame-${frame}`,
+        `${root}special-events/old-driver-car-frame-${frame}.webp`,
+      );
     });
   }
 
@@ -367,10 +369,13 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private createAnimations() {
-    if (this.textures.exists("old-driver-car-run")) {
+    const hasCarDriveFrames = [1, 2, 3, 4].every((frame) =>
+      this.textures.exists(`old-driver-car-frame-${frame}`),
+    );
+    if (hasCarDriveFrames) {
       this.anims.create({
         key: "old-driver-car-drive",
-        frames: this.anims.generateFrameNumbers("old-driver-car-run", { start: 0, end: 3 }),
+        frames: [1, 2, 3, 4].map((frame) => ({ key: `old-driver-car-frame-${frame}` })),
         frameRate: 6,
         repeat: -1,
       });
@@ -1152,8 +1157,11 @@ class BadCityScene extends Phaser.Scene {
       const viewRight = viewLeft + WIDTH;
       const fromLeft = Math.random() > 0.5;
       this.trafficDirection = fromLeft ? 1 : -1;
-      const carTexture = this.textures.exists("old-driver-car-run")
-        ? "old-driver-car-run"
+      const hasCarDriveFrames = [1, 2, 3, 4].every((frame) =>
+        this.textures.exists(`old-driver-car-frame-${frame}`),
+      );
+      const carTexture = hasCarDriveFrames
+        ? "old-driver-car-frame-1"
         : this.textures.exists("old-driver-car")
           ? "old-driver-car"
           : null;
@@ -1162,7 +1170,7 @@ class BadCityScene extends Phaser.Scene {
         this.showCombatText(this.hero.x, this.hero.y - 150, "AUTO NON CARICATA", "#ffd34a", 16);
         return;
       }
-      const isAnimatedCar = carTexture === "old-driver-car-run";
+      const isAnimatedCar = carTexture === "old-driver-car-frame-1";
       const carScale = isAnimatedCar ? 1.34 : 1.34;
       const car = this.add.sprite(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
