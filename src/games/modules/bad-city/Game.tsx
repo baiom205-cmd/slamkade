@@ -1105,11 +1105,13 @@ class BadCityScene extends Phaser.Scene {
       const endX = fromLeft ? viewRight + 230 : viewLeft - 230;
       const car = this.add.image(startX, GROUND_TOP - 3, "old-driver-car")
         .setOrigin(0.5, 1)
-        .setScale(0.48)
+        .setScale(1.08)
         .setFlipX(!fromLeft)
         .setDepth(22);
       this.trafficCar = car;
       this.trafficHitHero = false;
+      this.trafficSmokeNextAt = 0;
+      this.tweens.add({ targets: car, angle: fromLeft ? -1.5 : 1.5, duration: 150, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.tweens.add({
         targets: car,
         x: endX,
@@ -1125,7 +1127,34 @@ class BadCityScene extends Phaser.Scene {
 
   private updateTrafficCar(time: number) {
     const car = this.trafficCar;
-    if (!car || this.trafficHitHero || !this.hero.active || !this.hero.body.enable) return;
+    if (!car || !this.hero.active || !this.hero.body.enable) return;
+
+    // Animated tire smoke trails behind the rear wheel while the sedan skids across the street.
+    if (time >= this.trafficSmokeNextAt) {
+      this.trafficSmokeNextAt = time + 75;
+      const rearX = car.x - this.trafficDirection * car.displayWidth * 0.36;
+      const puff = this.add.ellipse(
+        rearX + Phaser.Math.Between(-5, 5),
+        GROUND_TOP - Phaser.Math.Between(18, 31),
+        Phaser.Math.Between(17, 26),
+        Phaser.Math.Between(12, 19),
+        0xd8d9df,
+        Phaser.Math.FloatBetween(0.42, 0.62),
+      ).setDepth(21);
+      this.tweens.add({
+        targets: puff,
+        x: puff.x - this.trafficDirection * Phaser.Math.Between(28, 54),
+        y: puff.y - Phaser.Math.Between(16, 34),
+        alpha: 0,
+        scaleX: 1.9,
+        scaleY: 1.6,
+        duration: 470,
+        ease: "Sine.easeOut",
+        onComplete: () => puff.destroy(),
+      });
+    }
+
+    if (this.trafficHitHero) return;
     const carBounds = car.getBounds();
     const heroBody = this.hero.body;
     const heroBounds = new Phaser.Geom.Rectangle(heroBody.x, heroBody.y, heroBody.width, heroBody.height);
