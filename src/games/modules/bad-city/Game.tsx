@@ -110,7 +110,9 @@ class BadCityScene extends Phaser.Scene {
   private trafficPending = false;
   private trafficDirection: 1 | -1 = 1;
   private trafficHitHero = false;
+  private trafficSmokeNextAt = 0;
   private celebrationActive = false;
+  private victoryOverlay?: Phaser.GameObjects.Container;
 
   private started = false;
   private ended = false;
@@ -175,8 +177,8 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("district-port", `${root}backgrounds/district-port.jpg`);
     this.load.image("district-underground", `${root}backgrounds/district-underground.jpg`);
     this.load.image("district-park", `${root}backgrounds/district-park.jpg`);
-    this.load.image("girl-victory", `${root}special-events/girl-victory.svg`);
-    this.load.image("old-driver-car", `${root}special-events/old-driver-car.svg`);
+    this.load.image("victory-couple", `${root}special-events/victory-couple.webp`);
+    this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
   }
 
   create() {
@@ -592,10 +594,13 @@ class BadCityScene extends Phaser.Scene {
     this.trafficWarning = undefined;
     this.victoryGirl?.destroy();
     this.victoryGirl = undefined;
+    this.victoryOverlay?.destroy(true);
+    this.victoryOverlay = undefined;
     this.trafficKills = 0;
     this.trafficThreshold = Phaser.Math.Between(10, 12);
     this.trafficPending = false;
     this.trafficHitHero = false;
+    this.trafficSmokeNextAt = 0;
     this.celebrationActive = false;
     this.started = true;
     this.ended = false;
@@ -1142,6 +1147,8 @@ class BadCityScene extends Phaser.Scene {
     this.trafficWarning = undefined;
     this.victoryGirl?.destroy();
     this.victoryGirl = undefined;
+    this.victoryOverlay?.destroy(true);
+    this.victoryOverlay = undefined;
     this.celebrationActive = false;
     this.transitioning = false;
     this.ended = true;
@@ -1472,6 +1479,7 @@ class BadCityScene extends Phaser.Scene {
     this.trafficCar?.destroy();
     this.trafficWarning?.destroy(true);
     this.victoryGirl?.destroy();
+    this.victoryOverlay?.destroy(true);
     this.enemies?.getChildren().forEach((child) => this.clearEnemyAlert(child as EnemySprite));
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.touch.left = false;
