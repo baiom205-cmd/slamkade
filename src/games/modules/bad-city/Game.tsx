@@ -188,8 +188,8 @@ class BadCityScene extends Phaser.Scene {
     this.load.image("victory-couple-hd", `${root}special-events/victory-couple-hd.png`);
     this.load.image("old-driver-car", `${root}special-events/old-driver-car.webp`);
     this.load.spritesheet("old-driver-car-run", `${root}special-events/old-driver-car-run.webp`, {
-      frameWidth: 384,
-      frameHeight: 216,
+      frameWidth: 320,
+      frameHeight: 180,
     });
   }
 
@@ -1163,7 +1163,7 @@ class BadCityScene extends Phaser.Scene {
         return;
       }
       const isAnimatedCar = carTexture === "old-driver-car-run";
-      const carScale = isAnimatedCar ? 1.12 : 1.34;
+      const carScale = isAnimatedCar ? 1.34 : 1.34;
       const car = this.add.sprite(0, GROUND_TOP - 3, carTexture)
         .setOrigin(0.5, 1)
         .setScale(carScale)
