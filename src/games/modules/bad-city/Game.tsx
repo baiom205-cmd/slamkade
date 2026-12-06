@@ -158,7 +158,7 @@ class BadCityScene extends Phaser.Scene {
   preload() {
     const root = "/games/bad-city/";
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
-      console.error("[BAD CITY] Impossibile caricare asset:", file.key, file.src);
+      console.error("[BAD CITY] Impossibile caricare asset:", file.key, file.url);
     });
     ["idle", "walk-1", "walk-2", "walk-3", "guard", "punch", "hook", "kick"].forEach((frame) => {
       this.load.image(`hero-${frame}`, `${root}hero-${frame}.png`);
