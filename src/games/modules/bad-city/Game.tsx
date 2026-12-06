@@ -944,41 +944,65 @@ class BadCityScene extends Phaser.Scene {
   }
 
   private createBloodSplat(x: number, y: number, scale: number, depth: number) {
-    // Short, graphic-novel impact splashes: red droplets and inked streaks, never realistic gore.
-    const splat = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.62, 0.62);
-    splat.fillStyle(0x8e1022, 0.96);
-    splat.fillEllipse(0, 0, 38 * scale, 16 * scale);
-    splat.fillStyle(0xc81832, 0.98);
-    splat.fillEllipse(-5 * scale, -2 * scale, 25 * scale, 10 * scale);
-    for (let i = 0; i < 9; i++) {
-      const angle = (Math.PI * 2 * i) / 9 + Phaser.Math.FloatBetween(-0.2, 0.2);
-      const distance = Phaser.Math.Between(13, 36) * scale;
+    // Large, stylized action-comic blood burst: sharp inked star, spray trails and droplets.
+    const burst = this.add.graphics().setPosition(x, y).setDepth(depth).setScale(0.42, 0.42);
+    const points: Phaser.Geom.Point[] = [];
+    const spikes = 18;
+    const outerRadius = 62 * scale;
+    const innerRadius = 25 * scale;
+    for (let i = 0; i < spikes * 2; i++) {
+      const angle = (Math.PI * 2 * i) / (spikes * 2) - Math.PI / 2;
+      const radius = i % 2 === 0 ? outerRadius * Phaser.Math.FloatBetween(0.78, 1.08) : innerRadius * Phaser.Math.FloatBetween(0.78, 1.18);
+      points.push(new Phaser.Geom.Point(Math.cos(angle) * radius, Math.sin(angle) * radius));
+    }
+    burst.fillStyle(0x16070d, 0.98);
+    burst.lineStyle(4 * scale, 0x16070d, 1);
+    burst.beginPath();
+    burst.moveTo(points[0].x, points[0].y);
+    points.slice(1).forEach((point) => burst.lineTo(point.x, point.y));
+    burst.closePath();
+    burst.fillPath();
+    burst.strokePath();
+    burst.fillStyle(0x850d22, 1);
+    burst.fillPoints(points.map((point) => new Phaser.Geom.Point(point.x * 0.78, point.y * 0.78)), true);
+    burst.fillStyle(0xd51b36, 0.98);
+    burst.fillEllipse(-3 * scale, -1 * scale, 38 * scale, 28 * scale);
+    burst.fillStyle(0xf34852, 0.92);
+    burst.fillEllipse(-7 * scale, -5 * scale, 19 * scale, 12 * scale);
+
+    for (let i = 0; i < 15; i++) {
+      const angle = (Math.PI * 2 * i) / 15 + Phaser.Math.FloatBetween(-0.18, 0.18);
+      const distance = Phaser.Math.Between(38, 104) * scale;
       const dx = Math.cos(angle) * distance;
-      const dy = Math.sin(angle) * distance * 0.58;
-      const radius = Phaser.Math.FloatBetween(2.2, 4.8) * scale;
-      splat.fillStyle(i % 3 === 0 ? 0x7d0a1a : 0xe52b43, 0.95);
-      splat.fillCircle(dx, dy, radius);
-      if (i % 2 === 0) {
-        splat.fillTriangle(dx, dy + radius, dx - radius * 0.55, dy + radius * 2.8, dx + radius * 0.55, dy + radius * 2.8);
-      }
+      const dy = Math.sin(angle) * distance * 0.72;
+      const radius = Phaser.Math.FloatBetween(2.5, 6.5) * scale;
+      const drop = this.add.ellipse(x, y, radius * 1.55, radius * 2.1, i % 4 === 0 ? 0x760a1b : 0xd71937, 0.98)
+        .setRotation(angle + Math.PI / 2)
+        .setDepth(depth + 0.2);
+      this.tweens.add({
+        targets: drop,
+        x: x + dx,
+        y: y + dy + 15 * scale,
+        alpha: 0,
+        scaleX: 0.62,
+        scaleY: 1.45,
+        duration: Phaser.Math.Between(330, 560),
+        ease: "Cubic.easeOut",
+        onComplete: () => drop.destroy(),
+      });
     }
-    splat.lineStyle(Math.max(1.5, 2.2 * scale), 0x970e21, 0.9);
-    for (let i = 0; i < 4; i++) {
-      const dx = Phaser.Math.Between(-24, 24) * scale;
-      const dy = Phaser.Math.Between(-13, 10) * scale;
-      splat.beginPath();
-      splat.moveTo(dx, dy);
-      splat.lineTo(dx + Phaser.Math.Between(-8, 8) * scale, dy + Phaser.Math.Between(7, 17) * scale);
-      splat.strokePath();
-    }
+
+    const pool = this.add.ellipse(x + Phaser.Math.Between(-12, 12), GROUND_TOP - 4, 82 * scale, 11 * scale, 0x8f0b20, 0.82)
+      .setDepth(depth - 0.1);
+    this.tweens.add({ targets: pool, scaleX: 1.28, alpha: 0, duration: 1500, delay: 350, ease: "Sine.easeOut", onComplete: () => pool.destroy() });
     this.tweens.add({
-      targets: splat,
-      scaleX: 1.35,
-      scaleY: 1.25,
+      targets: burst,
+      scaleX: 1.55,
+      scaleY: 1.42,
       alpha: 0,
-      duration: 390,
+      duration: 510,
       ease: "Quad.easeOut",
-      onComplete: () => splat.destroy(),
+      onComplete: () => burst.destroy(),
     });
   }
 
@@ -989,62 +1013,67 @@ class BadCityScene extends Phaser.Scene {
     this.hero.setVelocity(0, 0);
     this.hero.play("hero-idle", true);
 
-    const girl = this.add.image(this.hero.x + 260, GROUND_TOP + 2, "girl-victory")
-      .setOrigin(0.5, 1)
-      .setScale(0.38)
-      .setFlipX(true)
-      .setDepth(24);
-    this.victoryGirl = girl;
+    // These bonuses are real points and flow into the existing checkpoint/save system.
+    const waveBonus = 5000;
+    const bossBonus = 10000;
+    const kissBonus = 2500;
+    this.score += waveBonus + bossBonus + kissBonus;
+    this.bestScore = Math.max(this.bestScore, this.score);
+    this.updateHud();
 
-    const title = this.add.text(WIDTH / 2, 118, "IL VERO VINCITORE!", {
-      fontFamily: "Arial Black, Arial, sans-serif",
-      fontSize: "27px",
-      color: "#ffdf42",
-      stroke: "#2a0712",
-      strokeThickness: 8,
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(1300).setAlpha(0);
-    this.tweens.add({ targets: title, alpha: 1, duration: 260, ease: "Back.easeOut" });
+    const shade = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x08030d, 0.88).setScrollFactor(0).setAlpha(0);
+    const frame = this.add.rectangle(224, 276, 426, 450, 0x120a18, 1).setStrokeStyle(4, 0xffc936, 1).setScrollFactor(0);
+    const art = this.add.image(224, 276, "victory-couple").setDisplaySize(410, 422).setScrollFactor(0).setAlpha(0);
+    this.victoryGirl = art;
 
-    this.tweens.add({
-      targets: girl,
-      x: this.hero.x + 68,
-      duration: 720,
-      ease: "Sine.easeOut",
-      onComplete: () => {
-        if (!girl.active || this.ended) return;
-        this.tweens.add({
-          targets: girl,
-          x: this.hero.x + 52,
-          y: GROUND_TOP - 5,
-          angle: -10,
-          duration: 360,
-          yoyo: true,
-          ease: "Sine.easeInOut",
-          onComplete: () => {
-            this.tweens.add({ targets: this.hero, angle: -4, duration: 170, yoyo: true, repeat: 1, ease: "Sine.easeInOut" });
-            if (this.ended) return;
-            const hearts = this.add.text(this.hero.x + 30, GROUND_TOP - 215, "♥  ♥  ♥", {
-              fontFamily: "Arial Black, Arial, sans-serif",
-              fontSize: "28px",
-              color: "#ff4f91",
-              stroke: "#270813",
-              strokeThickness: 5,
-            }).setOrigin(0.5).setDepth(1301);
-            this.tweens.add({ targets: hearts, y: hearts.y - 24, alpha: 0, duration: 1200, ease: "Sine.easeOut", onComplete: () => hearts.destroy() });
-            this.time.delayedCall(1450, () => {
-              if (girl.active) girl.destroy();
-              if (title.active) title.destroy();
-              this.victoryGirl = undefined;
-              this.hero.setAngle(0);
-              this.celebrationActive = false;
-              this.transitioning = false;
-            });
-          },
-        });
-      },
+    const title = this.add.text(690, 92, "IL VERO", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "39px", color: "#ffffff", stroke: "#170611", strokeThickness: 9,
+    }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    const title2 = this.add.text(690, 139, "VINCITORE!", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "49px", color: "#ffe02f", stroke: "#170611", strokeThickness: 10,
+    }).setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+    const card = this.add.rectangle(690, 330, 426, 230, 0x160c1b, 0.97).setStrokeStyle(4, 0xf3c64b, 1).setScrollFactor(0);
+
+    const overlayItems: Phaser.GameObjects.GameObject[] = [shade, frame, art, title, title2, card];
+    const rowY = [257, 303, 349];
+    const labels = ["BONUS WAVE", "BOSS SCONFITTO", "BACIO SPECIALE"];
+    const values = [waveBonus, bossBonus, kissBonus];
+    rowY.forEach((y, index) => {
+      const label = this.add.text(497, y, labels[index], {
+        fontFamily: "Arial Black, Arial, sans-serif", fontSize: "16px", color: "#f7e9ef", stroke: "#09050d", strokeThickness: 3,
+      }).setOrigin(0, 0.5).setScrollFactor(0);
+      const value = this.add.text(884, y, "+" + values[index].toLocaleString("it-IT"), {
+        fontFamily: "Arial Black, Arial, sans-serif", fontSize: "18px", color: "#ffffff", stroke: "#09050d", strokeThickness: 3,
+      }).setOrigin(1, 0.5).setScrollFactor(0);
+      overlayItems.push(label, value);
+    });
+    const separator = this.add.rectangle(690, 383, 380, 3, 0xf6d04a, 1).setScrollFactor(0);
+    const totalLabel = this.add.text(500, 421, "TOTALE", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "24px", color: "#ffe02f", stroke: "#09050d", strokeThickness: 4,
+    }).setOrigin(0, 0.5).setScrollFactor(0);
+    const totalValue = this.add.text(884, 421, this.score.toLocaleString("it-IT").padStart(6, "0"), {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "28px", color: "#ffe02f", stroke: "#09050d", strokeThickness: 4,
+    }).setOrigin(1, 0.5).setScrollFactor(0);
+    const footer = this.add.text(WIDTH / 2, 500, "IL SINDACO È STATO SCONFITTO · BACIO SPECIALE!", {
+      fontFamily: "Arial Black, Arial, sans-serif", fontSize: "15px", color: "#ff7aa9", stroke: "#180710", strokeThickness: 5,
+    }).setOrigin(0.5).setScrollFactor(0);
+    overlayItems.push(separator, totalLabel, totalValue, footer);
+
+    const overlay = this.add.container(0, 0, overlayItems).setScrollFactor(0).setDepth(1500);
+    this.victoryOverlay = overlay;
+    this.tweens.add({ targets: shade, alpha: 1, duration: 220, ease: "Sine.easeOut" });
+    this.tweens.add({ targets: art, alpha: 1, scaleX: art.scaleX * 1.04, scaleY: art.scaleY * 1.04, duration: 520, ease: "Back.easeOut" });
+    this.tweens.add({ targets: [title, title2], alpha: 1, duration: 460, ease: "Back.easeOut" });
+
+    this.time.delayedCall(4400, () => {
+      this.victoryOverlay?.destroy(true);
+      this.victoryOverlay = undefined;
+      this.victoryGirl = undefined;
+      this.hero.setAngle(0);
+      this.celebrationActive = false;
+      this.transitioning = false;
     });
   }
-
   private startTrafficEvent() {
     if (this.trafficCar || !this.started || this.ended) return;
     this.trafficPending = false;
