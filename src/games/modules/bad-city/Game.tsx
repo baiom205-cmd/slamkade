@@ -1056,7 +1056,7 @@ class BadCityScene extends Phaser.Scene {
       stroke: "#14070b",
       strokeThickness: 6,
     }).setOrigin(0.5).setScrollFactor(0);
-    this.trafficWarning = this.add.container(0, 0, [warningBack, warningText]).setDepth(1320);
+    this.trafficWarning = this.add.container(0, 0, [warningBack, warningText]).setDepth(1320).setScrollFactor(0);
 
     this.time.delayedCall(1050, () => {
       this.trafficWarning?.destroy(true);
