@@ -7,27 +7,15 @@ interface LogoProps {
 
 export default function Logo({ size = "md", className = "" }: LogoProps) {
   const sizeClasses = {
-    sm: "text-2xl md:text-3xl",
-    md: "text-4xl md:text-5xl",
-    lg: "text-5xl md:text-7xl",
+    sm: "text-xl md:text-2xl",
+    md: "text-3xl md:text-4xl",
+    lg: "text-5xl md:text-6xl",
   };
 
   return (
-    <Link href="/" className={`inline-block group ${className}`}>
-      <span
-        className={`
-          font-black uppercase tracking-tighter leading-none
-          bg-gradient-to-b from-yellow-300 via-orange-500 to-red-600
-          bg-clip-text text-transparent
-          drop-shadow-[0_2px_0_#3a0a0a]
-          [text-shadow:2px_2px_0_#1a0505,-1px_-1px_0_#ffcc00,0_0_20px_rgba(255,50,0,0.5)]
-          transition group-hover:scale-[1.03]
-          ${sizeClasses[size]}
-        `}
-        style={{
-          WebkitTextStroke: "1px rgba(0,0,0,0.4)",
-        }}
-      >
+    <Link href="/" aria-label="SlamKade homepage" className={`inline-flex items-center gap-2 group ${className}`}>
+      <span aria-hidden="true" className="text-xl drop-shadow-[0_0_10px_rgba(255,59,189,.5)] md:text-2xl">🕹️</span>
+      <span className={`bg-gradient-to-r from-cyan-200 via-fuchsia-400 to-pink-300 bg-clip-text font-black uppercase leading-none tracking-tighter text-transparent drop-shadow-[0_0_14px_rgba(255,59,189,.35)] transition group-hover:brightness-125 ${sizeClasses[size]}`}>
         SLAMKADE
       </span>
     </Link>
