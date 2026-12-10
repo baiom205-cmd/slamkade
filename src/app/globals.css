@@ -56,18 +56,22 @@ body::before {
   justify-content: center;
   align-items: center;
   width: 100%;
-  height: auto;
+  height: 210px;
   overflow: hidden;
-  background: linear-gradient(110deg, #08052b 0%, #17105a 24%, #08052b 50%, #35105d 76%, #08052b 100%);
+  background:
+    repeating-linear-gradient(165deg, transparent 0 34px, rgba(0,225,255,.82) 35px, transparent 40px 72px),
+    repeating-linear-gradient(12deg, transparent 0 48px, rgba(255,0,208,.88) 50px, transparent 56px 96px),
+    linear-gradient(110deg, #09002d 0%, #1710a0 25%, #08052b 50%, #58106f 76%, #09002d 100%);
   isolation: isolate;
   line-height: 0;
 }
 .masthead-image {
   display: block;
   width: 100%;
-  max-width: 900px;
+  max-width: 640px;
   height: auto;
   object-fit: contain;
+  filter: drop-shadow(0 0 16px rgba(110, 40, 255, .35));
 }
 .site-nav { min-height: 58px; box-shadow: 0 5px 18px rgba(0,0,0,.42); }
 .nav-inner { min-height: 58px; }
@@ -235,14 +239,14 @@ body::before {
   .game-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
 @media (max-width: 900px) {
-  .masthead { height: auto; }
+  .masthead { height: 170px; }
   .hero-wrap { padding-right: 16px; padding-left: 16px; }
   .hero-panel { min-height: 330px; }
   .hero-content { padding: 42px 32px; }
   .game-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 640px) {
-  .masthead { height: auto; }
+  .masthead { height: 125px; }
   .masthead-image { width: 100%; height: auto; }
   .nav-inner { min-height: 52px; }
   .site-nav { min-height: 52px; }
