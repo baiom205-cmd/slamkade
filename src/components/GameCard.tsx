@@ -2,78 +2,28 @@ import Link from "next/link";
 import Image from "next/image";
 import { Game } from "@/data/games";
 
-interface GameCardProps {
-  game: Game;
-}
+interface GameCardProps { game: Game; }
 
 export default function GameCard({ game }: GameCardProps) {
-  const statusLabel =
-    game.status === "prototype"
-      ? "PROTOTIPO"
-      : game.status === "coming-soon"
-        ? "COMING SOON"
-        : "LIVE";
-
-  const statusColor =
-    game.status === "live"
-      ? "bg-green-600"
-      : game.status === "prototype"
-        ? "bg-orange-600"
-        : "bg-purple-700";
+  const statusLabel = game.status === "prototype" ? "In sviluppo" : game.status === "coming-soon" ? "Prossimamente" : "Disponibile";
+  const statusColor = game.status === "live" ? "border-emerald-300/40 bg-emerald-400/15 text-emerald-200" : game.status === "prototype" ? "border-orange-300/40 bg-orange-400/15 text-orange-200" : "border-violet-300/40 bg-violet-400/15 text-violet-200";
 
   return (
-    <Link
-      href={`/games/${game.slug}`}
-      className="game-card group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg"
-    >
-      <div className="relative aspect-[16/10] overflow-hidden">
-        <Image
-          src={game.coverImage}
-          alt={game.title}
-          fill
-          className="object-cover object-center transition duration-300 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 33vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-
-        <span
-          className={`absolute left-2 top-2 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${statusColor}`}
-        >
-          {statusLabel}
-        </span>
-
-        <span
-          className={`absolute right-2 top-2 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-            game.access === "premium" ? "rating-premium" : "rating-free"
-          }`}
-        >
-          {game.access === "premium" ? "PREMIUM" : "FREE"}
-        </span>
+    <Link href={`/games/${game.slug}`} className="game-card group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-[#11182d] shadow-xl">
+      <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+        <Image src={game.coverImage} alt={game.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition duration-500 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080b18]/90 via-transparent to-black/20" />
+        <span className={`absolute left-3 top-3 rounded-md border px-2 py-1 text-[9px] font-black uppercase tracking-wider backdrop-blur-md ${statusColor}`}>{statusLabel}</span>
+        <span className={`absolute right-3 top-3 rounded-md px-2 py-1 text-[9px] font-black uppercase tracking-wider backdrop-blur-md ${game.access === "premium" ? "rating-premium" : "rating-free"}`}>{game.access === "premium" ? "Premium" : "Free"}</span>
+        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+          <h3 className="text-lg font-black uppercase leading-tight text-white drop-shadow-lg">{game.title}</h3>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-cyan-200/40 bg-black/55 text-lg text-cyan-100 transition group-hover:border-pink-300 group-hover:text-pink-200">↗</span>
+        </div>
       </div>
-
-      <div className="flex flex-1 flex-col p-3">
-        <h3 className="text-base font-black uppercase tracking-wide text-white group-hover:text-yellow-400 transition">
-          {game.title}
-        </h3>
-        <p className="mt-1 line-clamp-2 text-xs text-muted">{game.shortDescription}</p>
-
-        <div className="mt-auto flex flex-wrap gap-1 pt-3">
-          {game.ratings.slice(0, 2).map((r) => (
-            <span
-              key={r}
-              className={`category-badge ${
-                r === "humor"
-                  ? "rating-humor"
-                  : r === "violence"
-                    ? "rating-violence"
-                    : r === "dark"
-                      ? "rating-dark"
-                      : "rating-explicit"
-              }`}
-            >
-              {r}
-            </span>
-          ))}
+      <div className="flex flex-1 flex-col p-4">
+        <p className="line-clamp-2 text-xs leading-5 text-slate-300">{game.shortDescription}</p>
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+          {game.ratings.slice(0, 2).map((rating) => <span key={rating} className={`category-badge ${rating === "humor" ? "rating-humor" : rating === "violence" ? "rating-violence" : rating === "dark" ? "rating-dark" : "rating-explicit"}`}>{rating}</span>)}
         </div>
       </div>
     </Link>
