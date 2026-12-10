@@ -24,7 +24,7 @@ export default function GameCard({ game }: GameCardProps) {
       <div className="flex items-center justify-between gap-2 px-3 py-2.5">
         <div className="min-w-0">
           <p className="truncate text-[10px] text-slate-400">{game.shortDescription}</p>
-          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-cyan-200/80">{game.access === "premium" ? "Accesso premium" : "Gioco gratuito"} · {game.popularity} pop.</p>
+          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-cyan-200/80">{game.access === "premium" ? "Accesso premium" : "Gioco gratuito"} · SlamKade arcade</p>
         </div>
         <span className="shrink-0 rounded-lg border border-pink-300/60 bg-pink-500 px-3 py-2 text-[9px] font-black uppercase text-white shadow-[0_0_12px_rgba(255,59,189,.25)] transition group-hover:bg-fuchsia-400">Gioca</span>
       </div>
