@@ -2,7 +2,6 @@ import Link from "next/link";
 import GameCard from "@/components/GameCard";
 import { games } from "@/data/games";
 import type { GameStatus } from "@/data/games";
-import { categories } from "@/data/categories";
 import { genres } from "@/data/genres";
 import type { GameGenreSlug } from "@/data/games";
 
