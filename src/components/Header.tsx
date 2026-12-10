@@ -6,10 +6,9 @@ import Logo from "@/components/Logo";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/games", label: "Classici" },
-  { href: "/games?status=live", label: "Arcade" },
-  { href: "/games?sort=popular", label: "Più giocati" },
-  { href: "/categories", label: "Categorie" },
+  { href: "/games?category=classic-arcade", label: "Classici" },
+  { href: "/#tournaments", label: "Tornei" },
+  { href: "/#leaderboard", label: "Classifiche" },
 ];
 
 export default function Header() {
