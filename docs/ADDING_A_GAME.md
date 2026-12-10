@@ -1,0 +1,59 @@
+# Aggiungere un gioco a SlamKade
+
+La homepage, il catalogo, le categorie, la ricerca e le pagine di dettaglio leggono tutte il registro centrale `src/data/games.ts`. Non creare una pagina React dedicata per ogni nuovo gioco.
+
+## Procedura standard
+
+1. Crea una cartella con lo slug del gioco: `public/games/<slug>/`.
+2. Carica in quella cartella il pacchetto HTML5 esportato dal motore di gioco. Il file di ingresso deve chiamarsi `index.html`.
+3. Carica la copertina in `public/covers/<slug>.jpg` (oppure usa un formato supportato da Next Image e aggiorna il percorso).
+4. Aggiungi un solo oggetto all'array `games` in `src/data/games.ts`.
+5. Imposta `status: "live"` e `playUrl: "/games/<slug>/index.html"` quando il gioco è pronto per il pubblico.
+6. Imposta `featured: true` se deve apparire nella sezione In evidenza.
+7. Verifica build, pagina del gioco e avvio da desktop e smartphone prima della pubblicazione.
+
+## Modello di registrazione
+
+```ts
+{
+  id: "my-new-game",
+  slug: "my-new-game",
+  title: "MY NEW GAME",
+  shortDescription: "Una frase breve per le schede.",
+  description: "Descrizione completa del gioco.",
+  categories: ["classic-arcade"],
+  ratings: ["humor"],
+  access: "free",
+  status: "live",
+  coverImage: "/covers/my-new-game.jpg",
+  coverGradient: "from-cyan-800 via-blue-700 to-indigo-800",
+  featured: true,
+  playUrl: "/games/my-new-game/index.html",
+  popularity: 50,
+  releaseDate: "2026-12-11",
+  tags: ["arcade", "action"]
+}
+```
+
+Usa solo categorie definite in `src/data/categories.ts` e valori di classificazione/accesso/stato definiti nei tipi di `src/data/games.ts`.
+
+## Cosa si aggiorna automaticamente
+
+- La homepage: giochi in evidenza, più popolari, novità, giochi giocabili e prossime uscite.
+- Il catalogo e le schede gioco.
+- Le pagine delle categorie.
+- La ricerca per titolo, descrizione, tag e categoria.
+- La pagina di dettaglio e l'area di gioco incorporata.
+
+## Contratto del pacchetto di gioco
+
+- Il gioco deve essere esportato come build web/HTML5 autonoma.
+- Il punto d'ingresso deve essere `index.html`.
+- Tutti gli asset del gioco devono usare percorsi relativi alla cartella del gioco.
+- Il gioco deve adattarsi al contenitore (responsive) e gestire input touch se destinato a smartphone.
+- Non dipendere da percorsi locali del computer dello sviluppatore.
+- Se il motore esporta file aggiuntivi (JS, CSS, immagini, audio, data), carica l'intera cartella, mantenendo la struttura generata dal motore.
+
+## Limite importante della prima versione
+
+Questa procedura gestisce giochi web statici/HTML5 e li incorpora nella scheda standard. Non configura ancora automaticamente account, salvataggio dei punteggi, classifiche, acquisti Premium o API di gioco: questi servizi richiederanno un'integrazione condivisa separata, non una riscrittura della homepage.
