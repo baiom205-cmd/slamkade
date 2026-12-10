@@ -35,7 +35,7 @@ La homepage, il catalogo, le categorie, la ricerca e le pagine di dettaglio legg
 }
 ```
 
-Usa solo categorie definite in `src/data/categories.ts` e valori di classificazione/accesso/stato definiti nei tipi di `src/data/games.ts`.
+Assegna anche uno o più generi arcade (`genres`) definiti in `src/data/genres.ts`. I generi descrivono il tipo di gameplay (corse, platform, puzzle...), mentre `categories` continua a descrivere il tema/classificazione del gioco. Usa solo valori definiti nei tipi di `src/data/games.ts` e nelle liste dedicate.
 
 ## Cosa si aggiorna automaticamente
 
