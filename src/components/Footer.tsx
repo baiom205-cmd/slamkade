@@ -20,10 +20,10 @@ export default function Footer() {
             </ul>
           </div>
           <div>
-            <h4 className="mb-3 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Account</h4>
+            <h4 className="mb-3 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Extra</h4>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link href="/#profile" className="hover:text-white">Accedi</Link></li>
-              <li><Link href="/premium" className="hover:text-white">Premium</Link></li>
+              <li><Link href="/premium" className="hover:text-white">Scopri Premium</Link></li>
+              <li><span className="text-slate-500">Account: in preparazione</span></li>
             </ul>
           </div>
           <div>
