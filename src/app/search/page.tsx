@@ -15,7 +15,7 @@ export default function SearchPage() {
         g.title.toLowerCase().includes(q) ||
         g.shortDescription.toLowerCase().includes(q) ||
         g.tags.some((t) => t.includes(q)) ||
-        g.categories.some((c) => c.includes(q))
+        g.categories.some((c) => c.includes(q)) ||\n        g.genres.some((genre) => genre.includes(q))
     );
   }, [query]);
 
