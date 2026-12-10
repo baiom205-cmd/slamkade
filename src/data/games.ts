@@ -1,14 +1,16 @@
 import { CategorySlug } from "./categories";
 
-export type ContentRating =
-  | "humor"
-  | "violence"
-  | "dark"
-  | "suggestive"
-  | "explicit";
-
+export type ContentRating = "humor" | "violence" | "dark" | "suggestive" | "explicit";
 export type AccessType = "free" | "premium";
+export type GameStatus = "prototype" | "coming-soon" | "live";
 
+/**
+ * One entry in this registry powers the homepage, catalog, category pages,
+ * search results and the individual game page.
+ *
+ * To publish a browser game, add its files to public/games/<slug>/ and set
+ * status: "live" plus playUrl: "/games/<slug>/index.html".
+ */
 export interface Game {
   id: string;
   slug: string;
@@ -18,10 +20,14 @@ export interface Game {
   categories: CategorySlug[];
   ratings: ContentRating[];
   access: AccessType;
-  status: "prototype" | "coming-soon" | "live";
+  status: GameStatus;
   coverImage: string;
   coverGradient: string;
+  /** Show this game in the homepage featured shelf. */
   featured?: boolean;
+  /** Optional path to the game's standalone HTML5 entry point. */
+  playUrl?: string;
+  /** Higher values appear first in popularity-based shelves. */
   popularity: number;
   releaseDate: string;
   tags: string[];
@@ -136,15 +142,18 @@ export const games: Game[] = [
 ];
 
 export function getGameBySlug(slug: string): Game | undefined {
-  return games.find((g) => g.slug === slug);
+  return games.find((game) => game.slug === slug);
 }
 
-export function getFeaturedGames(): Game[] {
-  return games.filter((g) => g.featured).sort((a, b) => b.popularity - a.popularity);
+export function getFeaturedGames(limit = 6): Game[] {
+  return games
+    .filter((game) => game.featured)
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, limit);
 }
 
 export function getGamesByCategory(category: CategorySlug): Game[] {
-  return games.filter((g) => g.categories.includes(category));
+  return games.filter((game) => game.categories.includes(category));
 }
 
 export function getPopularGames(limit = 6): Game[] {
@@ -154,5 +163,19 @@ export function getPopularGames(limit = 6): Game[] {
 export function getNewestGames(limit = 6): Game[] {
   return [...games]
     .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
+    .slice(0, limit);
+}
+
+export function getComingSoonGames(limit = 6): Game[] {
+  return games
+    .filter((game) => game.status === "coming-soon")
+    .sort((a, b) => new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime())
+    .slice(0, limit);
+}
+
+export function getPlayableGames(limit = 6): Game[] {
+  return games
+    .filter((game) => game.status === "live" && Boolean(game.playUrl))
+    .sort((a, b) => b.popularity - a.popularity)
     .slice(0, limit);
 }
