@@ -124,3 +124,71 @@ button, a { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Homepage layout inspired by the supplied arcade reference */
+.arcade-hero {
+  border: 1px solid rgba(126, 151, 210, .38);
+  background: #10172b;
+  box-shadow: 0 18px 55px rgba(0,0,0,.35), inset 0 0 45px rgba(67,234,255,.06);
+}
+.arcade-hero-button {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 10px;
+  padding: .7rem 1.2rem;
+  color: white;
+  background: linear-gradient(100deg, #ff3bbd, #d92e91);
+  box-shadow: 0 0 22px rgba(255,59,189,.38), 0 3px 0 #8e1c68;
+  font-size: .75rem;
+  font-weight: 950;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  transition: transform .18s ease, filter .18s ease;
+}
+.arcade-hero-button:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.arcade-category-strip {
+  display: flex;
+  gap: .5rem;
+  overflow-x: auto;
+  padding: .2rem 0 1rem;
+  scrollbar-width: none;
+}
+.arcade-category-strip::-webkit-scrollbar { display: none; }
+.arcade-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .4rem;
+  min-height: 34px;
+  border: 1px solid rgba(135,151,195,.28);
+  border-radius: 999px;
+  padding: .45rem .8rem;
+  background: linear-gradient(180deg, rgba(31,40,65,.95), rgba(15,21,39,.95));
+  color: #d3daee;
+  font-size: 10px;
+  font-weight: 850;
+  transition: border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.arcade-chip:hover { border-color: rgba(67,234,255,.65); color: white; }
+.arcade-chip-active {
+  border-color: rgba(255,59,189,.85);
+  color: white;
+  box-shadow: 0 0 13px rgba(255,59,189,.25), inset 0 0 12px rgba(255,59,189,.08);
+}
+.leaderboard-panel {
+  border: 1px solid rgba(111,139,196,.38);
+  background: linear-gradient(150deg, rgba(25,34,58,.98), rgba(11,17,33,.98));
+  box-shadow: 0 12px 35px rgba(0,0,0,.25), inset 0 0 22px rgba(67,234,255,.035);
+}
+.tournament-panel {
+  border: 1px solid rgba(255,59,189,.38);
+  background: linear-gradient(120deg, rgba(19,54,76,.95), rgba(49,25,69,.95));
+}
+@media (max-width: 639px) {
+  .arcade-hero { min-height: 250px; }
+  .arcade-hero h1 { text-wrap: balance; }
+}
