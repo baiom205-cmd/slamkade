@@ -18,9 +18,7 @@ export default function Header() {
   return (
     <header className="relative z-50 border-b border-white/10 bg-[#090d1a]/95 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[68px] max-w-[1320px] items-center gap-3 px-4 py-2.5 md:px-6">
-        <Link href="/" aria-label="SlamKade homepage" className="shrink-0">
-          <Logo size="sm" />
-        </Link>
+        <Logo size="sm" className="shrink-0" />
 
         <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Navigazione principale">
           {links.map((link, index) => (
