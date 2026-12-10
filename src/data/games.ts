@@ -3,6 +3,7 @@ import type { CategorySlug } from "./categories";
 export type ContentRating = "humor" | "violence" | "dark" | "suggestive" | "explicit";
 export type AccessType = "free" | "premium";
 export type GameStatus = "prototype" | "coming-soon" | "live";
+export type GameGenreSlug = "shoot-em-up" | "platform" | "beat-em-up" | "racing" | "puzzle" | "retro-classics";
 
 /**
  * One entry in this registry powers the homepage, catalog, category pages,
@@ -18,6 +19,8 @@ export interface Game {
   shortDescription: string;
   description: string;
   categories: CategorySlug[];
+  /** Arcade gameplay genres, separate from content/category classifications. */
+  genres: GameGenreSlug[];
   ratings: ContentRating[];
   access: AccessType;
   status: GameStatus;
@@ -42,6 +45,7 @@ export const games: Game[] = [
     description:
       "Welcome to Bad City — a neon-soaked, crime-ridden playground where every corner hides a new way to die (or make someone else die first). Classic arcade gameplay with black humor, over-the-top violence and zero moral compass. Score high, look good doing it, and never trust the mayor.",
     categories: ["classic-arcade", "black-humor", "violence"],
+    genres: ["beat-em-up", "retro-classics"],
     ratings: ["humor", "violence"],
     access: "free",
     status: "prototype",
@@ -60,6 +64,7 @@ export const games: Game[] = [
     description:
       "You are a disposable middle-manager in a company that runs on caffeine, passive aggression and quarterly targets. Make choices. Suffer consequences. Climb the ladder or burn it down. A darkly comic interactive experience about modern work.",
     categories: ["black-humor", "no-morals"],
+    genres: ["puzzle"],
     ratings: ["humor", "dark"],
     access: "free",
     status: "prototype",
@@ -78,6 +83,7 @@ export const games: Game[] = [
     description:
       "A mature visual novel about the things that happen after the office lights go out. Branching stories, adult characters and situations. Explicit content will be gated behind age verification in future versions.",
     categories: ["after-dark"],
+    genres: ["puzzle"],
     ratings: ["suggestive", "dark"],
     access: "premium",
     status: "coming-soon",
@@ -95,6 +101,7 @@ export const games: Game[] = [
     description:
       "Drive like the city is ending. Collect points, cause maximum chaos, avoid (or embrace) the consequences. Pure arcade driving with physics that make no sense and a soundtrack that punches you in the face.",
     categories: ["classic-arcade", "chaos", "violence"],
+    genres: ["racing"],
     ratings: ["violence", "humor"],
     access: "free",
     status: "prototype",
@@ -113,6 +120,7 @@ export const games: Game[] = [
     description:
       "A brutal retro survival experience. Scavenge, craft, fight and try not to become just another body in the dark. Classic arcade tension meets modern survival systems.",
     categories: ["classic-arcade", "violence", "no-morals"],
+    genres: ["platform", "retro-classics"],
     ratings: ["violence", "dark"],
     access: "free",
     status: "prototype",
@@ -130,6 +138,7 @@ export const games: Game[] = [
     description:
       "Build, expand and exploit in this ironic management strategy game. Hire the worst people, cut every corner and watch the money roll in. A satirical take on capitalism with zero redeeming qualities — and that's the point.",
     categories: ["black-humor", "no-morals", "chaos"],
+    genres: ["puzzle"],
     ratings: ["humor", "dark"],
     access: "premium",
     status: "coming-soon",
