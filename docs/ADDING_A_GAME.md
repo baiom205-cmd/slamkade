@@ -22,6 +22,7 @@ La homepage, il catalogo, le categorie, la ricerca e le pagine di dettaglio legg
   shortDescription: "Una frase breve per le schede.",
   description: "Descrizione completa del gioco.",
   categories: ["classic-arcade"],
+  genres: ["retro-classics"],
   ratings: ["humor"],
   access: "free",
   status: "live",
