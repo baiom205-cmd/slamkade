@@ -12,39 +12,42 @@ export default function HomePage() {
     <>
       <Hero />
 
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-black uppercase tracking-wide text-white md:text-xl">
-            <span className="text-red">🎮</span> Esplora l&apos;Arcade
-          </h2>
-          <Link href="/categories" className="text-sm font-bold text-gray-400 hover:text-yellow-400">
-            Vedi tutte le categorie →
-          </Link>
+      <section className="mx-auto max-w-7xl px-4 pb-9 md:px-6">
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <div>
+            <p className="mb-1 text-[10px] font-black uppercase tracking-[.25em] text-cyan-300">Scegli il tuo mondo</p>
+            <h2 className="neon-title text-xl font-black uppercase tracking-wide sm:text-2xl">Esplora le categorie</h2>
+          </div>
+          <Link href="/categories" className="shrink-0 text-xs font-extrabold uppercase tracking-wide text-pink-300 hover:text-cyan-200">Tutte <span aria-hidden>→</span></Link>
         </div>
-
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {categories.map((cat) => (
-            <CategoryCard key={cat.slug} category={cat} />
-          ))}
+          {categories.map((cat) => <CategoryCard key={cat.slug} category={cat} />)}
         </div>
       </section>
 
-      <section className="border-t border-zinc-800 bg-zinc-950/50 py-8">
+      <section className="border-y border-white/10 bg-[#0a1020]/80 py-9 md:py-12">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-black uppercase tracking-wide text-white md:text-xl">
-              <span className="text-yellow-400">★</span> Giochi in evidenza
-            </h2>
-            <Link href="/games" className="text-sm font-bold text-gray-400 hover:text-yellow-400">
-              Vedi tutti i giochi →
-            </Link>
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <div>
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[.25em] text-pink-300">Pronti ai comandi</p>
+              <h2 className="neon-title text-xl font-black uppercase tracking-wide sm:text-2xl">Giochi in evidenza</h2>
+            </div>
+            <Link href="/games" className="shrink-0 text-xs font-extrabold uppercase tracking-wide text-cyan-200 hover:text-pink-300">Tutti i giochi <span aria-hidden>→</span></Link>
           </div>
-
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {popular.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
+            {popular.map((game) => <GameCard key={game.id} game={game} />)}
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-10 md:px-6">
+        <div className="neon-panel flex flex-col items-start justify-between gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[.25em] text-yellow-300">La sala è aperta</p>
+            <h2 className="mt-2 text-2xl font-black uppercase text-white sm:text-3xl">Il prossimo record può essere tuo.</h2>
+            <p className="mt-2 max-w-xl text-sm text-slate-300">Scegli un gioco, entra in partita e punta al tuo nuovo high score.</p>
+          </div>
+          <Link href="/games" className="btn-primary shrink-0">Entra nell’arcade →</Link>
         </div>
       </section>
     </>
