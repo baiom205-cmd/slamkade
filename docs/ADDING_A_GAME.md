@@ -2,13 +2,13 @@
 
 La homepage, il catalogo, le categorie, la ricerca e le pagine di dettaglio leggono tutte il registro centrale `src/data/games.ts`. Non creare una pagina React dedicata per ogni nuovo gioco.
 
-## Procedura standard
+## Procedura standard per giochi Free
 
 1. Crea una cartella con lo slug del gioco: `public/games/<slug>/`.
 2. Carica in quella cartella il pacchetto HTML5 esportato dal motore di gioco. Il file di ingresso deve chiamarsi `index.html`.
 3. Carica la copertina in `public/covers/<slug>.jpg` (oppure usa un formato supportato da Next Image e aggiorna il percorso).
 4. Aggiungi un solo oggetto all'array `games` in `src/data/games.ts`.
-5. Imposta `status: "live"` e `playUrl: "/games/<slug>/index.html"` quando il gioco è pronto per il pubblico.
+5. Imposta `access: "free"`, `status: "live"` e `playUrl: "/games/<slug>/index.html"` quando il gioco è pronto per il pubblico.
 6. Imposta `featured: true` se deve apparire nella sezione In evidenza.
 7. Verifica build, pagina del gioco e avvio da desktop e smartphone prima della pubblicazione.
 
@@ -39,11 +39,12 @@ Usa solo categorie definite in `src/data/categories.ts` e valori di classificazi
 
 ## Cosa si aggiorna automaticamente
 
-- La homepage: giochi in evidenza, più popolari, novità, giochi giocabili e prossime uscite.
+- La homepage: giochi giocabili, in evidenza, più popolari, novità e prossime uscite.
 - Il catalogo e le schede gioco.
 - Le pagine delle categorie.
 - La ricerca per titolo, descrizione, tag e categoria.
 - La pagina di dettaglio e l'area di gioco incorporata.
+- I filtri per stato, accesso, categoria e ordinamento.
 
 ## Contratto del pacchetto di gioco
 
@@ -54,6 +55,10 @@ Usa solo categorie definite in `src/data/categories.ts` e valori di classificazi
 - Non dipendere da percorsi locali del computer dello sviluppatore.
 - Se il motore esporta file aggiuntivi (JS, CSS, immagini, audio, data), carica l'intera cartella, mantenendo la struttura generata dal motore.
 
+## Attenzione: contenuti Premium
+
+La cartella Next.js `public/` è accessibile pubblicamente. Non caricare lì build di giochi Premium o contenuti che devono essere protetti. Per ora le schede Premium restano visibili ma il player non avvia il gioco. Prima di pubblicare titoli Premium serviranno storage privato, autorizzazione lato server e verifica dell'abbonamento: nascondere un link nell'interfaccia non è una protezione.
+
 ## Limite importante della prima versione
 
-Questa procedura gestisce giochi web statici/HTML5 e li incorpora nella scheda standard. Non configura ancora automaticamente account, salvataggio dei punteggi, classifiche, acquisti Premium o API di gioco: questi servizi richiederanno un'integrazione condivisa separata, non una riscrittura della homepage.
+Questa procedura gestisce giochi web statici/HTML5 Free e li incorpora nella scheda standard. Non configura ancora automaticamente account, salvataggio dei punteggi, classifiche, acquisti Premium o API di gioco: questi servizi richiederanno un'integrazione condivisa separata, non una riscrittura della homepage.
