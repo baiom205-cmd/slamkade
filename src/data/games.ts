@@ -1,4 +1,4 @@
-import { CategorySlug } from "./categories";
+import type { CategorySlug } from "./categories";
 
 export type ContentRating = "humor" | "violence" | "dark" | "suggestive" | "explicit";
 export type AccessType = "free" | "premium";
