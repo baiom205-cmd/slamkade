@@ -1,4 +1,4 @@
-import { Game } from "@/data/games";
+import type { Game } from "@/data/games";
 
 export default function GamePlayer({ game }: { game: Game }) {
   if (game.status === "live" && game.playUrl) {
