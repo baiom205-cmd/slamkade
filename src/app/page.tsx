@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Hero from "@/components/Hero";
 import GameCard from "@/components/GameCard";
-import { categories } from "@/data/categories";
+import { genres } from "@/data/genres";
 import { getComingSoonGames, getFeaturedGames, getPopularGames } from "@/data/games";
 
 export default function HomePage() {
