@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getGameBySlug, games } from "@/data/games";
 import { getCategory } from "@/data/categories";
 import GameCard from "@/components/GameCard";
+import GamePlayer from "@/components/GamePlayer";
 
 interface GamePageProps { params: Promise<{ slug: string }> }
 
@@ -58,14 +59,7 @@ export default async function GamePage({ params }: GamePageProps) {
               <h2 className="text-sm font-black uppercase tracking-widest text-cyan-100">Area di gioco</h2>
               <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Cabinet SlamKade</span>
             </div>
-            <div className="neon-panel flex aspect-video min-h-[230px] items-center justify-center rounded-2xl p-5 text-center sm:min-h-[360px]">
-              <div>
-                <div className="mx-auto grid size-16 place-items-center rounded-2xl border border-pink-300/40 bg-pink-300/10 text-3xl">🕹️</div>
-                <p className="mt-4 text-lg font-black uppercase text-white">{statusLabel}</p>
-                <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-400">Questa esperienza è in preparazione. L’area è pronta ad ospitare il gioco quando sarà integrato.</p>
-                <button disabled className="mt-5 cursor-not-allowed rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-xs font-black uppercase text-slate-500">Play non ancora disponibile</button>
-              </div>
-            </div>
+            <GamePlayer game={game} />
           </section>
 
           <section className="mt-6 rounded-2xl border border-white/10 bg-[#0e1529] p-5">
