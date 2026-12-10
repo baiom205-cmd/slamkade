@@ -3,6 +3,8 @@ import GameCard from "@/components/GameCard";
 import { games } from "@/data/games";
 import type { GameStatus } from "@/data/games";
 import { categories } from "@/data/categories";
+import { genres } from "@/data/genres";
+import type { GameGenreSlug } from "@/data/games";
 
 interface GamesPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -12,6 +14,7 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
   const params = await searchParams;
   const sort = typeof params.sort === "string" ? params.sort : "popular";
   const category = typeof params.category === "string" ? params.category : null;
+  const genre = typeof params.genre === "string" && genres.some((item) => item.slug === params.genre) ? params.genre as GameGenreSlug : null;
   const access = typeof params.access === "string" ? params.access : null;
   const status = typeof params.status === "string" && ["prototype", "coming-soon", "live"].includes(params.status)
     ? params.status as GameStatus
@@ -19,6 +22,7 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
   let filtered = [...games];
 
   if (category) filtered = filtered.filter((game) => game.categories.includes(category as import("@/data/categories").CategorySlug));
+  if (genre) filtered = filtered.filter((game) => game.genres.includes(genre));
   if (access === "free" || access === "premium") filtered = filtered.filter((game) => game.access === access);
   if (status) filtered = filtered.filter((game) => game.status === status);
   if (sort === "newest") filtered.sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
@@ -56,8 +60,8 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
       </div>
 
       <div className="mb-7 flex gap-2 overflow-x-auto pb-2">
-        <CategoryLink href="/games" active={!category}>Tutte</CategoryLink>
-        {categories.map((cat) => <CategoryLink key={cat.slug} href={`/games?category=${cat.slug}`} active={category === cat.slug}>{cat.name}</CategoryLink>)}
+        <CategoryLink href="/games" active={!category && !genre}>Tutte</CategoryLink>
+        {genres.map((item) => <CategoryLink key={item.slug} href={`/games?genre=${item.slug}`} active={genre === item.slug}>{item.name}</CategoryLink>)}
       </div>
 
       {filtered.length === 0 ? (
