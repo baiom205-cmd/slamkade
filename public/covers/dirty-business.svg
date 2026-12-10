@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#4a2609"/><stop offset="1" stop-color="#a85a10"/></linearGradient><radialGradient id="orb"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="g"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="640" height="360" fill="url(#bg)"/><path d="M0 260L640 100v260H0z" fill="#05091c" opacity=".45"/><circle cx="520" cy="60" r="120" fill="url(#orb)"/>
+<g transform="translate(320 145)"><ellipse cy="70" rx="145" ry="38" fill="#f5ba36" opacity=".3"/><path d="M-110 45h220l-20 80h-180z" fill="#9c5a19" stroke="#ffd76a" stroke-width="6"/><path d="M-90 40v-65q90-60 180 0v65z" fill="#e9b64e" stroke="#fff0b0" stroke-width="6"/><g fill="#fff0a0"><circle cx="-55" cy="0" r="25"/><circle cx="0" cy="-15" r="25"/><circle cx="55" cy="0" r="25"/></g><path d="M-75 0h150M-50-30v60M0-45v60M50-30v60" stroke="#9d6319" stroke-width="6"/></g><path d="M90 250l25-50 25 50m360 0l25-50 25 50" fill="none" stroke="#ffe17a" stroke-width="7"/>
+<path d="M0 300L640 190M0 335L640 225" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="22" y="22" width="596" height="316" rx="14" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+<text x="34" y="290" font-family="Arial,sans-serif" font-size="35" font-weight="900" letter-spacing="2" fill="#fff" stroke="#10152b" stroke-width="2" paint-order="stroke">DIRTY BUSINESS</text>
+<text x="37" y="319" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#b9f5ff">PROFIT HAS NO RULES</text>
+</svg>
