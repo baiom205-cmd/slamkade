@@ -61,7 +61,7 @@ export default function HomePage() {
 
         <aside className="space-y-4">
           <LeaderboardPanel />
-          <div className="tournament-panel rounded-2xl p-4">
+          <div id="tournaments" className="tournament-panel scroll-mt-24 rounded-2xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wide text-white">🏆 Torneo del giorno</span>
               <span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[9px] font-black uppercase text-cyan-200">In arrivo</span>
@@ -93,7 +93,7 @@ function LeaderboardPanel() {
   ];
 
   return (
-    <div className="leaderboard-panel overflow-hidden rounded-2xl">
+    <div id="leaderboard" className="leaderboard-panel scroll-mt-24 overflow-hidden rounded-2xl">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
         <h2 className="text-xs font-black uppercase tracking-wide text-cyan-200">🏆 Top high scores</h2>
         <span className="text-base">🪙 🪙</span>
