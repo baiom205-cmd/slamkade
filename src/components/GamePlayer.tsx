@@ -1,6 +1,21 @@
 import type { Game } from "@/data/games";
 
 export default function GamePlayer({ game }: { game: Game }) {
+  // Premium files must not be placed in /public: that directory is publicly accessible.
+  // Until server-side entitlements/private storage are implemented, never embed Premium games.
+  if (game.access === "premium") {
+    return (
+      <div className="neon-panel flex aspect-video min-h-[230px] items-center justify-center rounded-2xl p-5 text-center sm:min-h-[360px]">
+        <div>
+          <div className="mx-auto grid size-16 place-items-center rounded-2xl border border-yellow-300/40 bg-yellow-300/10 text-3xl">🔒</div>
+          <p className="mt-4 text-lg font-black uppercase text-white">Esperienza Premium</p>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-400">Questo titolo è riservato agli utenti Premium. L’accesso protetto sarà attivato quando saranno pronti account, pagamenti e autorizzazioni lato server.</p>
+          <span className="mt-5 inline-flex rounded-xl border border-yellow-300/20 bg-yellow-300/5 px-5 py-3 text-[10px] font-black uppercase tracking-widest text-yellow-100">Accesso non ancora attivo</span>
+        </div>
+      </div>
+    );
+  }
+
   if (game.status === "live" && game.playUrl) {
     return (
       <div className="neon-panel overflow-hidden rounded-2xl p-2 sm:p-3">
