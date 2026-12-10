@@ -29,10 +29,10 @@ export default function Header() {
     <header className="site-header relative z-50 bg-black">
       <Link href="/" aria-label="SlamKade - homepage" className="masthead relative block w-full overflow-hidden">
         <Image
-          src="/logo/header-banner.jpg"
+          src="/logo/header-banner.png"
           alt="SlamKade — Old school games. No ordinary rules."
-          width={2172}
-          height={545}
+          width={2048}
+          height={682}
           priority
           sizes="100vw"
           className="masthead-image"
