@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getFeaturedGames } from "@/data/games";
+import { getFeaturedGames, getPopularGames } from "@/data/games";
 
 export default function Hero() {
-  const game = getFeaturedGames()[0];
+  const game = getFeaturedGames(1)[0] ?? getPopularGames(1)[0];
   if (!game) return null;
 
   const status = game.status === "live" ? "Gioca subito" : game.status === "prototype" ? "In sviluppo" : "Prossimamente";
