@@ -2,87 +2,54 @@
 
 **OLD SCHOOL GAMES. NO ORDINARY RULES.**
 
-Portale arcade indipendente di videogiochi originali.
+Portale arcade indipendente di videogiochi originali, ispirato alle sale giochi classiche e progettato per giocare direttamente dal browser.
 
-## Fase 1 — Portale (completata)
+## Interfaccia arcade
 
-Questa release implementa la **Fase 1** del progetto:
+- Homepage responsive con hero illustrato, barra generi, griglia giochi e pannelli laterali per classifiche e tornei.
+- Navigazione desktop e mobile, ricerca e catalogo filtrabile.
+- Classifiche e tornei sono attualmente anteprime grafiche: non mostrano ancora dati reali.
+- Tema scuro con neon ciano, fucsia, viola e giallo.
 
-- Configurazione Next.js (App Router) + TypeScript + Tailwind CSS
-- Identità visiva SLAMKADE (logo testuale aggressivo, palette nero/rosso/giallo/arancione)
-- Homepage completa con hero, categorie, giochi popolari e novità
-- Catalogo giochi con filtri (categoria, free/premium, ordinamento)
-- Pagine dettaglio gioco (area Phaser predisposta)
-- Pagine categorie
-- Pagina Premium dimostrativa
-- Ricerca client-side
-- Layout responsive
-- Navigazione completa
-- Dati dimostrativi (6 giochi prototipo)
+## Aggiungere un gioco
 
-**Non inclusi in questa fase** (come da specifica):
+Homepage, catalogo, ricerca, generi e pagine di dettaglio leggono il registro unico in `src/data/games.ts`.
 
-- Backend / Supabase
-- Autenticazione anonima / email
-- Salvataggi
-- Giochi reali (Phaser)
-- Pagamenti
+Per un nuovo gioco Free:
+1. Carica l'intera build web/HTML5 in `public/games/<slug>/`, con `index.html` come punto d'ingresso.
+2. Carica la copertina in `public/covers/`.
+3. Aggiungi un solo record a `src/data/games.ts`, con generi e categorie, stato, accesso e percorso del gioco.
+4. Imposta `status: "live"`, `access: "free"` e `playUrl: "/games/<slug>/index.html"` quando il gioco è pronto.
 
-## Avvio
+La guida completa, con modello di record e limiti di sicurezza, è in [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
+
+**Attenzione Premium:** non caricare mai build Premium in `public/`. Prima di attivare i giochi a pagamento servono storage privato, autorizzazione server-side e verifica dell'abbonamento.
+
+## Avvio in locale
 
 ```bash
-cd slamkade
 npm install
 npm run dev
 ```
 
 Apri http://localhost:3000
 
+## Verifiche
+
+```bash
+npm run lint
+npm run build
+```
+
+GitHub Actions esegue automaticamente ESLint e build di produzione sulle pull request verso `main`.
+
 ## Stack
 
-- Next.js 15 (App Router)
+- Next.js 15 App Router
+- React 19
 - TypeScript
 - Tailwind CSS v4
-- React 19
 
-## Struttura
+## Funzionalità non ancora attive
 
-```
-src/
-  app/
-    page.tsx              → Homepage
-    games/
-      page.tsx            → Catalogo
-      [slug]/page.tsx     → Dettaglio gioco
-    categories/
-      page.tsx
-      [slug]/page.tsx
-    premium/page.tsx
-    search/page.tsx
-  components/
-    Header.tsx
-    Footer.tsx
-    Logo.tsx
-    Hero.tsx
-    GameCard.tsx
-    CategoryCard.tsx
-  data/
-    games.ts              → Catalogo demo
-    categories.ts
-```
-
-## Prossimi passi (Fase 2)
-
-1. Collegamento Supabase
-2. Identità anonima automatica
-3. Collegamento email + OTP / magic link
-4. Migrazione progressi
-5. Salvataggi locali (IndexedDB) + cloud
-6. Nickname e profilo
-7. RLS e sicurezza
-
-## Note
-
-- Tutti i giochi sono marcati come prototipo o coming soon.
-- Nessun contenuto protetto da copyright di terzi.
-- L'area di gioco è un placeholder pronto per l'integrazione Phaser.
+Backend e account, salvataggio dei progressi, punteggi/classifiche reali, tornei, pagamenti e accesso Premium protetto richiedono integrazioni server-side dedicate.
