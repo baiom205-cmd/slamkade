@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #090707;
-  --foreground: #f7f4f2;
-  --anthracite: #171313;
-  --card: #151112;
-  --red: #e50920;
-  --red-bright: #ff263b;
-  --orange: #ff5a14;
-  --yellow: #ffd21a;
-  --muted: #aaa1a1;
-  --border: #342629;
+  --background: #07051b;
+  --foreground: #f7f2ff;
+  --anthracite: #100a32;
+  --card: #100c2b;
+  --red: #e900bd;
+  --red-bright: #ff27d7;
+  --orange: #8b35ff;
+  --yellow: #ffe126;
+  --muted: #b7a9d8;
+  --border: #38206a;
 }
 
 @theme inline {
@@ -58,14 +58,14 @@ body::before {
   width: 100%;
   height: auto;
   overflow: hidden;
-  background: #080606;
+  background: linear-gradient(110deg, #08052b 0%, #17105a 24%, #08052b 50%, #35105d 76%, #08052b 100%);
   isolation: isolate;
   line-height: 0;
 }
 .masthead-image {
   display: block;
   width: 100%;
-  max-width: 760px;
+  max-width: 900px;
   height: auto;
   object-fit: contain;
 }
@@ -279,4 +279,91 @@ body::before {
   .category-grid, .game-grid { grid-template-columns: 1fr; }
   .category-card { min-height: 155px; }
   .category-art { height: 96px; flex-basis: 96px; }
+}
+
+
+/* SLAMKADE neon arcade palette */
+body { background-color: var(--background); }
+.site-header { background: #08051f; }
+.site-nav {
+  background: linear-gradient(90deg, #08051f 0%, #12083a 48%, #08051f 100%);
+  border-color: #9c24ff;
+  box-shadow: 0 5px 22px rgba(89, 20, 255, .24);
+}
+.nav-link { color: #eee8ff; }
+.nav-link:hover { background: #21104b; color: #fff; }
+.nav-link-active {
+  background: linear-gradient(135deg, #ff1ac8, #8b28ff);
+  box-shadow: 0 0 15px rgba(255, 26, 200, .55);
+}
+.nav-link-active:hover { background: linear-gradient(135deg, #ff45d4, #a34aff); }
+.nav-link-premium { color: #ffe126; }
+.nav-icon-button, .progress-button, .mobile-menu-button {
+  background: #110b32;
+  border-color: #7d2cff;
+  box-shadow: inset 0 0 10px rgba(89, 32, 255, .12);
+}
+.nav-icon-button:hover, .progress-button:hover, .mobile-menu-button:hover {
+  border-color: #ff27d7;
+  color: #ffe126;
+  box-shadow: 0 0 13px rgba(255, 39, 215, .35);
+}
+.hero-wrap { background: #08051f; }
+.hero-panel {
+  border-color: #a52cff;
+  box-shadow: 0 0 0 1px rgba(32, 202, 255, .18), 0 0 24px rgba(151, 34, 255, .34);
+}
+.hero-shade {
+  background: linear-gradient(90deg, rgba(7,4,30,.97) 0%, rgba(12,5,45,.90) 26%, rgba(12,5,45,.52) 43%, rgba(8,4,35,.06) 72%, rgba(8,4,35,.02) 100%), linear-gradient(0deg, rgba(0,0,0,.32), transparent 36%);
+}
+.hero-title em { color: #ff27d7; text-shadow: 0 0 18px rgba(255,39,215,.3); }
+.feature-label { background: linear-gradient(110deg, #ff17bd, #8c26ff); box-shadow: 0 0 14px rgba(255,23,189,.35); }
+.hero-button-primary {
+  border-color: #fff05a;
+  background: linear-gradient(180deg, #ffe943, #ffc800);
+  color: #10072b;
+  box-shadow: 0 0 15px rgba(255,220,25,.35), 0 4px 0 #9c6800;
+}
+.hero-button-primary:hover { background: #fff06a; }
+.hero-button-secondary {
+  border-color: #a13cff;
+  background: rgba(13,7,43,.88);
+  box-shadow: inset 0 0 12px rgba(129,43,255,.18);
+}
+.hero-button-secondary:hover { border-color: #ff27d7; color: #ffe126; }
+.category-card, .game-card {
+  border-color: #44206f;
+  background: linear-gradient(145deg, #1a1040 0%, #0c0927 88%);
+  box-shadow: 0 7px 20px rgba(0,0,0,.3), inset 0 0 18px rgba(89,40,180,.08);
+}
+.category-card:hover, .game-card:hover {
+  border-color: #ff27d7;
+  box-shadow: 0 0 18px rgba(164,35,255,.28);
+}
+.category-classic-arcade, .category-black-humor, .category-violence,
+.category-after-dark, .category-chaos, .category-no-morals { border-color: #6330a0; }
+.featured-section { background: linear-gradient(180deg, #100a32 0%, #08051f 100%); }
+.category-art, .game-cover { background: #160b3b; }
+.section-heading h2 { color: #fff; }
+.section-mark { color: #ff27d7; }
+.section-heading > a { color: #ffe126; }
+.progress-strip-inner {
+  border-color: #7625bd;
+  background: linear-gradient(105deg, #25104d, #100a32 72%);
+  box-shadow: inset 0 0 22px rgba(135,36,255,.12);
+}
+.mobile-nav { background: #09051f; border-color: #8d2cff; }
+.mobile-nav a { border-color: #30205b; }
+.btn-primary {
+  background: linear-gradient(180deg, #ff2acb 0%, #8e22e8 100%);
+  border-color: #ff79e5;
+  box-shadow: 0 4px 0 #4c117d, 0 0 14px rgba(255,42,203,.22);
+}
+.btn-secondary { background: #160d3b; border-color: #6330a0; }
+.btn-secondary:hover { border-color: #ff27d7; color: #ffe126; }
+::-webkit-scrollbar-track { background: #08051f; }
+::-webkit-scrollbar-thumb { background: #57268e; }
+::-webkit-scrollbar-thumb:hover { background: #ff27d7; }
+@media (max-width: 640px) {
+  .masthead-image { width: 100%; height: auto; }
 }
