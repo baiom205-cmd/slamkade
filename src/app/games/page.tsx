@@ -12,131 +12,56 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
   const sort = typeof params.sort === "string" ? params.sort : "popular";
   const category = typeof params.category === "string" ? params.category : null;
   const access = typeof params.access === "string" ? params.access : null;
-
   let filtered = [...games];
 
-  if (category) {
-    filtered = filtered.filter((g) =>
-      g.categories.includes(category as import("@/data/categories").CategorySlug)
-    );
-  }
-  if (access === "free" || access === "premium") {
-    filtered = filtered.filter((g) => g.access === access);
-  }
-
-  if (sort === "newest") {
-    filtered.sort(
-      (a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime()
-    );
-  } else if (sort === "title") {
-    filtered.sort((a, b) => a.title.localeCompare(b.title));
-  } else {
-    // popular
-    filtered.sort((a, b) => b.popularity - a.popularity);
-  }
+  if (category) filtered = filtered.filter((g) => g.categories.includes(category as import("@/data/categories").CategorySlug));
+  if (access === "free" || access === "premium") filtered = filtered.filter((g) => g.access === access);
+  if (sort === "newest") filtered.sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
+  else if (sort === "title") filtered.sort((a, b) => a.title.localeCompare(b.title));
+  else filtered.sort((a, b) => b.popularity - a.popularity);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 md:px-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-black uppercase tracking-wide text-white md:text-4xl">
-          Catalogo Giochi
-        </h1>
-        <p className="mt-2 text-muted">
-          {filtered.length} giochi · Prototipi e in arrivo · Tutti originali
-        </p>
+    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-12">
+      <div className="neon-panel mb-7 rounded-2xl p-6 sm:p-8">
+        <p className="text-[10px] font-black uppercase tracking-[.25em] text-cyan-200">Seleziona · Gioca · Fai record</p>
+        <h1 className="neon-title mt-2 text-3xl font-black uppercase sm:text-4xl">Catalogo arcade</h1>
+        <p className="mt-2 text-sm text-slate-300">{filtered.length} giochi disponibili nel catalogo SlamKade.</p>
       </div>
 
-      {/* Filters */}
-      <div className="mb-8 flex flex-wrap gap-3 border-b border-border pb-6">
-        <div className="flex flex-wrap gap-2">
-          <span className="text-xs font-bold uppercase text-muted self-center mr-1">Ordina:</span>
-          <FilterLink href="/games?sort=popular" active={sort === "popular"}>
-            Popolari
-          </FilterLink>
-          <FilterLink href="/games?sort=newest" active={sort === "newest"}>
-            Novità
-          </FilterLink>
-          <FilterLink href="/games?sort=title" active={sort === "title"}>
-            A-Z
-          </FilterLink>
+      <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d1427] p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-slate-400">Ordina</span>
+          <FilterLink href="/games?sort=popular" active={sort === "popular"}>Più popolari</FilterLink>
+          <FilterLink href="/games?sort=newest" active={sort === "newest"}>Novità</FilterLink>
+          <FilterLink href="/games?sort=title" active={sort === "title"}>A–Z</FilterLink>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <span className="text-xs font-bold uppercase text-muted self-center mr-1">Accesso:</span>
-          <FilterLink href="/games" active={!access}>
-            Tutti
-          </FilterLink>
-          <FilterLink href="/games?access=free" active={access === "free"}>
-            Free
-          </FilterLink>
-          <FilterLink href="/games?access=premium" active={access === "premium"}>
-            Premium
-          </FilterLink>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-slate-400">Accesso</span>
+          <FilterLink href="/games" active={!access}>Tutti</FilterLink>
+          <FilterLink href="/games?access=free" active={access === "free"}>Free</FilterLink>
+          <FilterLink href="/games?access=premium" active={access === "premium"}>Premium</FilterLink>
         </div>
       </div>
 
-      {/* Category chips */}
-      <div className="mb-8 flex flex-wrap gap-2">
-        <Link
-          href="/games"
-          className={`rounded-full border px-3 py-1 text-xs font-bold uppercase transition ${
-            !category
-              ? "border-red bg-red/20 text-white"
-              : "border-border text-muted hover:border-red hover:text-white"
-          }`}
-        >
-          Tutte
-        </Link>
-        {categories.map((cat) => (
-          <Link
-            key={cat.slug}
-            href={`/games?category=${cat.slug}`}
-            className={`rounded-full border px-3 py-1 text-xs font-bold uppercase transition ${
-              category === cat.slug
-                ? "border-red bg-red/20 text-white"
-                : "border-border text-muted hover:border-red hover:text-white"
-            }`}
-          >
-            {cat.name}
-          </Link>
-        ))}
+      <div className="mb-7 flex gap-2 overflow-x-auto pb-2">
+        <CategoryLink href="/games" active={!category}>Tutte</CategoryLink>
+        {categories.map((cat) => <CategoryLink key={cat.slug} href={`/games?category=${cat.slug}`} active={category === cat.slug}>{cat.name}</CategoryLink>)}
       </div>
 
-      {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="py-20 text-center text-muted">
-          Nessun gioco trovato con questi filtri.
-        </div>
+        <div className="neon-panel rounded-2xl py-20 text-center text-slate-300">Nessun gioco trovato con questi filtri.</div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((game) => (
-            <GameCard key={game.id} game={game} />
-          ))}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filtered.map((game) => <GameCard key={game.id} game={game} />)}
         </div>
       )}
-    </div>
+    </main>
   );
 }
 
-function FilterLink({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`rounded px-3 py-1 text-xs font-bold uppercase transition ${
-        active
-          ? "bg-red text-white"
-          : "border border-border text-muted hover:border-red hover:text-white"
-      }`}
-    >
-      {children}
-    </Link>
-  );
+function FilterLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return <Link href={href} className={`min-h-9 rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-wide transition ${active ? "border-pink-300/60 bg-pink-400/15 text-pink-100" : "border-white/10 bg-white/[.03] text-slate-400 hover:border-cyan-200/50 hover:text-cyan-100"}`}>{children}</Link>;
+}
+function CategoryLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return <Link href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-wide transition ${active ? "border-cyan-200/60 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-[#0d1427] text-slate-400 hover:border-pink-300/50 hover:text-white"}`}>{children}</Link>;
 }
