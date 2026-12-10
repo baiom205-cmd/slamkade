@@ -1,6 +1,6 @@
 import Link from "next/link";
 import GameCard from "@/components/GameCard";
-import { games } from "@/data/games";
+import { games, GameStatus } from "@/data/games";
 import { categories } from "@/data/categories";
 
 interface GamesPageProps {
@@ -12,10 +12,14 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
   const sort = typeof params.sort === "string" ? params.sort : "popular";
   const category = typeof params.category === "string" ? params.category : null;
   const access = typeof params.access === "string" ? params.access : null;
+  const status = typeof params.status === "string" && ["prototype", "coming-soon", "live"].includes(params.status)
+    ? params.status as GameStatus
+    : null;
   let filtered = [...games];
 
-  if (category) filtered = filtered.filter((g) => g.categories.includes(category as import("@/data/categories").CategorySlug));
-  if (access === "free" || access === "premium") filtered = filtered.filter((g) => g.access === access);
+  if (category) filtered = filtered.filter((game) => game.categories.includes(category as import("@/data/categories").CategorySlug));
+  if (access === "free" || access === "premium") filtered = filtered.filter((game) => game.access === access);
+  if (status) filtered = filtered.filter((game) => game.status === status);
   if (sort === "newest") filtered.sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
   else if (sort === "title") filtered.sort((a, b) => a.title.localeCompare(b.title));
   else filtered.sort((a, b) => b.popularity - a.popularity);
@@ -25,7 +29,7 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
       <div className="neon-panel mb-7 rounded-2xl p-6 sm:p-8">
         <p className="text-[10px] font-black uppercase tracking-[.25em] text-cyan-200">Seleziona · Gioca · Fai record</p>
         <h1 className="neon-title mt-2 text-3xl font-black uppercase sm:text-4xl">Catalogo arcade</h1>
-        <p className="mt-2 text-sm text-slate-300">{filtered.length} giochi disponibili nel catalogo SlamKade.</p>
+        <p className="mt-2 text-sm text-slate-300">{filtered.length} giochi nel catalogo SlamKade.</p>
       </div>
 
       <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d1427] p-4">
@@ -34,6 +38,13 @@ export default async function GamesPage({ searchParams }: GamesPageProps) {
           <FilterLink href="/games?sort=popular" active={sort === "popular"}>Più popolari</FilterLink>
           <FilterLink href="/games?sort=newest" active={sort === "newest"}>Novità</FilterLink>
           <FilterLink href="/games?sort=title" active={sort === "title"}>A–Z</FilterLink>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-slate-400">Stato</span>
+          <FilterLink href="/games" active={!status}>Tutti</FilterLink>
+          <FilterLink href="/games?status=live" active={status === "live"}>Giocabili</FilterLink>
+          <FilterLink href="/games?status=prototype" active={status === "prototype"}>In sviluppo</FilterLink>
+          <FilterLink href="/games?status=coming-soon" active={status === "coming-soon"}>In arrivo</FilterLink>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-slate-400">Accesso</span>
