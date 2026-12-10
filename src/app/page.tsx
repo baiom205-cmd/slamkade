@@ -18,9 +18,9 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1320px] px-4 pb-4 md:px-6">
         <div className="arcade-category-strip" aria-label="Categorie giochi">
           <Link href="/games" className="arcade-chip arcade-chip-active">🔥 Tutti</Link>
-          {categories.map((category) => (
-            <Link key={category.slug} href={`/games?category=${category.slug}`} className="arcade-chip">
-              <span>{category.icon}</span> {category.name}
+          {genres.map((genre) => (
+            <Link key={genre.slug} href={`/games?genre=${genre.slug}`} className="arcade-chip">
+              <span>{genre.icon}</span> {genre.name}
             </Link>
           ))}
         </div>
