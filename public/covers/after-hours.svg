@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#1b1245"/><stop offset="1" stop-color="#6e2468"/></linearGradient><radialGradient id="orb"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="g"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="640" height="360" fill="url(#bg)"/><path d="M0 260L640 100v260H0z" fill="#05091c" opacity=".45"/><circle cx="520" cy="60" r="120" fill="url(#orb)"/>
+<circle cx="320" cy="125" r="80" fill="#d6b7ff" opacity=".8"/><circle cx="355" cy="100" r="80" fill="#27154f"/><path d="M0 250q140-90 280 0t360-15v125H0z" fill="#090d20"/><path d="M110 240l55-100 55 100m255 0l55-100 55 100" fill="none" stroke="#ff54c7" stroke-width="8" filter="url(#g)"/><path d="M265 220q55-80 110 0" fill="none" stroke="#61eaff" stroke-width="8"/>
+<path d="M0 300L640 190M0 335L640 225" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="22" y="22" width="596" height="316" rx="14" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+<text x="34" y="290" font-family="Arial,sans-serif" font-size="35" font-weight="900" letter-spacing="2" fill="#fff" stroke="#10152b" stroke-width="2" paint-order="stroke">AFTER HOURS</text>
+<text x="37" y="319" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#b9f5ff">MIDNIGHT STORIES</text>
+</svg>
