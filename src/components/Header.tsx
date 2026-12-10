@@ -6,7 +6,7 @@ import Logo from "@/components/Logo";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/games?category=classic-arcade", label: "Classici" },
+  { href: "/games?genre=retro-classics", label: "Classici" },
   { href: "/#tournaments", label: "Tornei" },
   { href: "/#leaderboard", label: "Classifiche" },
 ];
