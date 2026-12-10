@@ -1,6 +1,7 @@
 import Link from "next/link";
 import GameCard from "@/components/GameCard";
-import { games, GameStatus } from "@/data/games";
+import { games } from "@/data/games";
+import type { GameStatus } from "@/data/games";
 import { categories } from "@/data/categories";
 
 interface GamesPageProps {
