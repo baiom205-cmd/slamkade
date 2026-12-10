@@ -50,10 +50,11 @@ body::before {
   mask-image: linear-gradient(to bottom, rgba(0,0,0,.18), transparent 76%);
 }
 
-/* The wide illustrated masthead is the primary SlamKade brand mark.
-   Keep its natural aspect ratio so the SlamKade lettering is never cropped. */
+/* Compact centered SlamKade brand banner. */
 .masthead {
-  display: block;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width: 100%;
   height: auto;
   overflow: hidden;
@@ -64,8 +65,8 @@ body::before {
 .masthead-image {
   display: block;
   width: 100%;
+  max-width: 760px;
   height: auto;
-  max-width: none;
   object-fit: contain;
 }
 .site-nav { min-height: 58px; box-shadow: 0 5px 18px rgba(0,0,0,.42); }
