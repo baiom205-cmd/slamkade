@@ -191,3 +191,31 @@ button, a { touch-action: manipulation; }
   .arcade-hero { min-height: 230px; }
   .arcade-hero h1 { text-wrap: balance; }
 }
+
+
+/* Homepage composition tuned to the supplied arcade reference */
+.arcade-hero {
+  min-height: 250px;
+  border-radius: 16px;
+  box-shadow: 0 16px 42px rgba(0,0,0,.38), inset 0 0 40px rgba(67,234,255,.045);
+}
+.arcade-hero-button {
+  min-height: 44px;
+  padding: .72rem 1.3rem;
+  border-radius: 10px;
+  font-size: .76rem;
+}
+.arcade-category-strip { gap: .55rem; padding-bottom: .55rem; }
+.arcade-chip { min-height: 36px; padding: .48rem .85rem; font-size: 10px; }
+.arcade-sidebar { position: sticky; top: 84px; }
+.arcade-game-art { isolation: isolate; }
+.game-card { border-radius: 13px; }
+.game-card:hover { transform: translateY(-3px); }
+.leaderboard-panel { border-radius: 15px; }
+.tournament-panel { box-shadow: 0 8px 26px rgba(0,0,0,.2), inset 0 0 20px rgba(67,234,255,.05); }
+@media (max-width: 1023px) {
+  .arcade-sidebar { position: static; }
+}
+@media (max-width: 639px) {
+  .arcade-hero { min-height: 220px; }
+}
