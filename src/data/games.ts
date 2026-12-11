@@ -3,7 +3,7 @@ import type { CategorySlug } from "./categories";
 export type ContentRating = "humor" | "violence" | "dark" | "suggestive" | "explicit";
 export type AccessType = "free" | "premium";
 export type GameStatus = "prototype" | "coming-soon" | "live";
-export type GameGenreSlug = "shoot-em-up" | "platform" | "beat-em-up" | "racing" | "puzzle" | "retro-classics";
+export type GameGenreSlug = "shoot-em-up" | "platform" | "beat-em-up" | "racing" | "puzzle" | "retro-classics" | "spicy" | "banned";
 
 /**
  * One entry in this registry powers the homepage, catalog, category pages,
@@ -83,7 +83,7 @@ export const games: Game[] = [
     description:
       "A mature visual novel about the things that happen after the office lights go out. Branching stories, adult characters and situations. Explicit content will be gated behind age verification in future versions.",
     categories: ["after-dark"],
-    genres: ["puzzle"],
+    genres: ["puzzle", "spicy"],
     ratings: ["suggestive", "dark"],
     access: "premium",
     status: "coming-soon",
