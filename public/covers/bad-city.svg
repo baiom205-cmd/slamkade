@@ -4,6 +4,6 @@
 <path d="M0 250h90V90h70v160h50V40h80v210h60V120h70v130h65V65h85v185h70v110H0z" fill="#101b3c" stroke="#e93da7" stroke-width="4"/><g fill="#42e8ff"><path d="M112 110h12v28h-12zm120-38h14v26h-14zm135 90h12v25h-12zm130-70h12v28h-12z"/></g><g transform="translate(330 135)"><path d="M0 0l30-24 27 24-27 30z" fill="#ffd45c"/><path d="M-80 65l80-35 90 40-90 40z" fill="#e64b99" stroke="#fff" stroke-width="5"/></g>
 <path d="M0 300L640 190M0 335L640 225" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
 <rect x="22" y="22" width="596" height="316" rx="14" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
-<text x="34" y="290" font-family="Arial,sans-serif" font-size="35" font-weight="900" letter-spacing="2" fill="#fff" stroke="#10152b" stroke-width="2" paint-order="stroke">BAD CITY</text>
-<text x="37" y="319" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#b9f5ff">NEON STREET MAYHEM</text>
+
+
 </svg>
