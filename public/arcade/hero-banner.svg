@@ -48,23 +48,18 @@
   <circle cx="48" cy="88" r="18" fill="#070b18" stroke="#8292bd" stroke-width="7"/>
   <circle cx="168" cy="88" r="18" fill="#070b18" stroke="#8292bd" stroke-width="7"/>
  </g>
- <!-- two brawlers facing off -->
- <g transform="translate(230 275)" stroke="#080b1b" stroke-width="11" stroke-linejoin="round">
-  <circle cx="0" cy="-62" r="25" fill="#c98a6d"/>
-  <path d="M-26-72q22-42 54-5l-4 18h-50z" fill="#15162b"/>
-  <path d="M-28-30h58l18 100h-96z" fill="#d93c8e"/>
-  <path d="M-18-17l-62 28-8-19 58-43z" fill="#c98a6d"/>
-  <path d="M24-18l62-34 12 17-57 50z" fill="#c98a6d"/>
-  <path d="M-20 66l-22 84-24-5 15-88zm34 0l44 78-22 13-50-75z" fill="#d7d1c6"/>
-  <path d="M84-52l20-12" stroke="#ffd64d" stroke-width="7"/>
- </g>
- <g transform="translate(360 295)" stroke="#080b1b" stroke-width="11" stroke-linejoin="round">
-  <circle cx="0" cy="-65" r="24" fill="#b97e66"/>
-  <path d="M-26-75q18-38 52-5l-5 18h-49z" fill="#101421"/>
-  <path d="M-27-33h56l20 98h-96z" fill="#2458b5"/>
-  <path d="M-18-18l-56-20 6-21 62 22z" fill="#b97e66"/>
-  <path d="M24-17l62 18-6 22-65-10z" fill="#b97e66"/>
-  <path d="M-18 62l-24 83-23-8 17-86zm34 0l40 77-22 13-47-75z" fill="#ddd4c3"/>
+ <!-- Bad City street atmosphere: neon signs, buildings and parked car; no fighting characters -->
+ <g transform="translate(95 245)">
+  <path d="M0 72h680" stroke="#ff42bb" stroke-width="5" opacity=".8"/>
+  <path d="M0 125h680" stroke="#36eaff" stroke-width="3" opacity=".45"/>
+  <g fill="#ffd64d" opacity=".9"><path d="M42 20l10-20 10 20-10 20z"/><path d="M620 40l9-18 9 18-9 18z"/></g>
+  <g transform="translate(390 40)">
+   <path d="M0 45l32-50h135l40 50-8 43H12z" fill="#bd347c" stroke="#080b1b" stroke-width="9"/>
+   <path d="M48 4h102l30 35H25z" fill="#42dff0" stroke="#080b1b" stroke-width="7"/>
+   <circle cx="48" cy="88" r="18" fill="#070b18" stroke="#8292bd" stroke-width="7"/>
+   <circle cx="168" cy="88" r="18" fill="#070b18" stroke="#8292bd" stroke-width="7"/>
+  </g>
+  <path d="M20 155l160-210m230 210L570-35m-65 210L665-35" stroke="#36eaff" stroke-width="3" opacity=".4"/>
  </g>
  <!-- street details -->
  <path d="M0 410l840-90M0 470l840-90" stroke="#ed39b3" stroke-width="4" opacity=".65"/>
