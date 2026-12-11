@@ -36,7 +36,7 @@ La homepage, il catalogo, le categorie, la ricerca e le pagine di dettaglio legg
 }
 ```
 
-Assegna anche uno o più generi arcade (`genres`) definiti in `src/data/genres.ts`. I generi descrivono il tipo di gameplay (corse, platform, puzzle...), mentre `categories` continua a descrivere il tema/classificazione del gioco. Usa solo valori definiti nei tipi di `src/data/games.ts` e nelle liste dedicate.
+Assegna anche uno o più generi arcade (`genres`) definiti in `src/data/genres.ts`. I generi possono descrivere il gameplay (corse, platform, puzzle...) oppure la linea editoriale del titolo: `Spicy` e `Banned`. `Spicy` identifica contenuti dal tono adulto/sensuale; `Banned` è un’etichetta editoriale da assegnare solo ai giochi che SlamKade decide di classificare così. `categories` continua a descrivere il tema/classificazione del gioco. Usa solo valori definiti nei tipi di `src/data/games.ts` e nelle liste dedicate.
 
 ## Cosa si aggiorna automaticamente
 
