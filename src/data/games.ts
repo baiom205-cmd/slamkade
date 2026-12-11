@@ -1,158 +1,147 @@
-import { CategorySlug } from "./categories";
+import type { CategorySlug } from "./categories";
+import type { ButtonId } from "@/games/types";
 
-export type ContentRating =
-  | "humor"
-  | "violence"
-  | "dark"
-  | "suggestive"
-  | "explicit";
+export type CabinetOrientation = "portrait" | "landscape";
+export type ArcadeButtonColor = "red" | "yellow" | "blue";
 
-export type AccessType = "free" | "premium";
+export interface ActionButtonConfig {
+  id: ButtonId;
+  label: string;
+  sublabel: string;
+  color: ArcadeButtonColor;
+}
 
 export interface Game {
-  id: string;
   slug: string;
   title: string;
-  shortDescription: string;
+  tagline: string;
   description: string;
-  categories: CategorySlug[];
-  ratings: ContentRating[];
-  access: AccessType;
-  status: "prototype" | "coming-soon" | "live";
-  coverImage: string;
-  coverGradient: string;
+  category: CategorySlug;
+  cover: string;
+  /** Screen shape of the game: portrait uses a vertical cabinet, landscape a wide one. */
+  orientation: CabinetOrientation;
+  controls: ActionButtonConfig[];
+  /** "playable" requires an entry in src/games/registry.ts */
+  status: "playable" | "coming-soon";
+  hiScore: number;
   featured?: boolean;
-  popularity: number;
-  releaseDate: string;
-  tags: string[];
+  addedAt: string;
 }
 
 export const games: Game[] = [
   {
-    id: "bad-city",
-    slug: "bad-city",
-    title: "BAD CITY",
-    shortDescription: "Arcade mayhem in a city that hates you. Survive the streets, break the rules.",
+    slug: "space-blaster",
+    title: "Space Blaster",
+    tagline: "Sparatutto spaziale",
     description:
-      "Welcome to Bad City — a neon-soaked, crime-ridden playground where every corner hides a new way to die (or make someone else die first). Classic arcade gameplay with black humor, over-the-top violence and zero moral compass. Score high, look good doing it, and never trust the mayor.",
-    categories: ["classic-arcade", "black-humor", "violence"],
-    ratings: ["humor", "violence"],
-    access: "free",
-    status: "prototype",
-    coverImage: "/covers/bad-city.jpg",
-    coverGradient: "from-red-900 via-orange-800 to-yellow-700",
+      "Le flotte aliene scendono in formazione. Muovi la tua astronave, spara a raffica e usa la bomba quando la situazione si fa disperata.",
+    category: "sparatutto",
+    cover: "/games/space-blaster.png",
+    orientation: "portrait",
+    controls: [
+      { id: "a", label: "Fuoco", sublabel: "Fire", color: "red" },
+      { id: "b", label: "Bomba", sublabel: "Bomb", color: "yellow" },
+    ],
+    status: "playable",
+    hiScore: 999990,
     featured: true,
-    popularity: 98,
-    releaseDate: "2026-01-15",
-    tags: ["arcade", "action", "score-attack"],
+    addedAt: "2026-11-20",
   },
   {
-    id: "office-hell",
-    slug: "office-hell",
-    title: "OFFICE HELL",
-    shortDescription: "Satirical interactive choices in the ultimate corporate nightmare.",
-    description:
-      "You are a disposable middle-manager in a company that runs on caffeine, passive aggression and quarterly targets. Make choices. Suffer consequences. Climb the ladder or burn it down. A darkly comic interactive experience about modern work.",
-    categories: ["black-humor", "no-morals"],
-    ratings: ["humor", "dark"],
-    access: "free",
-    status: "prototype",
-    coverImage: "/covers/office-hell.jpg",
-    coverGradient: "from-slate-800 via-gray-700 to-zinc-600",
-    featured: true,
-    popularity: 87,
-    releaseDate: "2026-02-01",
-    tags: ["interactive", "satire", "choices"],
-  },
-  {
-    id: "after-hours",
-    slug: "after-hours",
-    title: "AFTER HOURS",
-    shortDescription: "Adult visual novel. Late nights, bad decisions, interesting company.",
-    description:
-      "A mature visual novel about the things that happen after the office lights go out. Branching stories, adult characters and situations. Explicit content will be gated behind age verification in future versions.",
-    categories: ["after-dark"],
-    ratings: ["suggestive", "dark"],
-    access: "premium",
+    slug: "turbo-outrun",
+    title: "Turbo Outrun",
+    tagline: "Corse arcade",
+    description: "Strada costiera, palme e una spider rossa. Supera i checkpoint prima che scada il tempo.",
+    category: "corse",
+    cover: "/games/turbo-outrun.png",
+    orientation: "landscape",
+    controls: [
+      { id: "a", label: "Accelera", sublabel: "Gas", color: "red" },
+      { id: "b", label: "Freno", sublabel: "Brake", color: "blue" },
+    ],
     status: "coming-soon",
-    coverImage: "/covers/after-hours.jpg",
-    coverGradient: "from-purple-900 via-indigo-900 to-slate-900",
-    popularity: 76,
-    releaseDate: "2026-04-01",
-    tags: ["visual-novel", "adult", "story"],
+    hiScore: 870500,
+    addedAt: "2026-11-25",
   },
   {
-    id: "chaos-driver",
-    slug: "chaos-driver",
-    title: "CHAOS DRIVER",
-    shortDescription: "Arcade driving at its most unhinged. Rules optional.",
-    description:
-      "Drive like the city is ending. Collect points, cause maximum chaos, avoid (or embrace) the consequences. Pure arcade driving with physics that make no sense and a soundtrack that punches you in the face.",
-    categories: ["classic-arcade", "chaos", "violence"],
-    ratings: ["violence", "humor"],
-    access: "free",
-    status: "prototype",
-    coverImage: "/covers/chaos-driver.jpg",
-    coverGradient: "from-cyan-800 via-blue-700 to-indigo-800",
-    featured: true,
-    popularity: 91,
-    releaseDate: "2026-01-28",
-    tags: ["driving", "arcade", "chaos"],
-  },
-  {
-    id: "last-survivor",
-    slug: "last-survivor",
-    title: "LAST SURVIVOR",
-    shortDescription: "Retro survival. One life. Endless night. No second chances.",
-    description:
-      "A brutal retro survival experience. Scavenge, craft, fight and try not to become just another body in the dark. Classic arcade tension meets modern survival systems.",
-    categories: ["classic-arcade", "violence", "no-morals"],
-    ratings: ["violence", "dark"],
-    access: "free",
-    status: "prototype",
-    coverImage: "/covers/last-survivor.jpg",
-    coverGradient: "from-green-950 via-emerald-900 to-black",
-    popularity: 84,
-    releaseDate: "2026-03-10",
-    tags: ["survival", "retro", "horror"],
-  },
-  {
-    id: "dirty-business",
-    slug: "dirty-business",
-    title: "DIRTY BUSINESS",
-    shortDescription: "Run a morally bankrupt empire. Profit is the only score that matters.",
-    description:
-      "Build, expand and exploit in this ironic management strategy game. Hire the worst people, cut every corner and watch the money roll in. A satirical take on capitalism with zero redeeming qualities — and that's the point.",
-    categories: ["black-humor", "no-morals", "chaos"],
-    ratings: ["humor", "dark"],
-    access: "premium",
+    slug: "ninja-street",
+    title: "Ninja Street",
+    tagline: "Picchiaduro a scorrimento",
+    description: "Ripulisci le strade dai teppisti a colpi di calci volanti e tecniche speciali.",
+    category: "picchiaduro",
+    cover: "/games/ninja-street.png",
+    orientation: "landscape",
+    controls: [
+      { id: "a", label: "Attacco", sublabel: "Attack", color: "red" },
+      { id: "b", label: "Salta", sublabel: "Jump", color: "yellow" },
+      { id: "c", label: "Speciale", sublabel: "Special", color: "blue" },
+    ],
     status: "coming-soon",
-    coverImage: "/covers/dirty-business.jpg",
-    coverGradient: "from-amber-900 via-yellow-800 to-orange-700",
-    popularity: 72,
-    releaseDate: "2026-05-01",
-    tags: ["strategy", "management", "satire"],
+    hiScore: 999990,
+    addedAt: "2026-11-28",
+  },
+  {
+    slug: "pixel-maze",
+    title: "Pixel Maze",
+    tagline: "Labirinto arcade",
+    description: "Mangia tutti i puntini del labirinto evitando i fantasmi. Classico intramontabile.",
+    category: "puzzle",
+    cover: "/games/pixel-maze.png",
+    orientation: "portrait",
+    controls: [{ id: "a", label: "Turbo", sublabel: "Boost", color: "red" }],
+    status: "coming-soon",
+    hiScore: 654320,
+    addedAt: "2026-12-01",
+  },
+  {
+    slug: "galaxy-command",
+    title: "Galaxy Command",
+    tagline: "Battaglia spaziale",
+    description: "Comanda l'ultima nave della flotta tra pianeti e campi di asteroidi.",
+    category: "sparatutto",
+    cover: "/games/galaxy-command.png",
+    orientation: "portrait",
+    controls: [
+      { id: "a", label: "Fuoco", sublabel: "Fire", color: "red" },
+      { id: "b", label: "Scudo", sublabel: "Shield", color: "blue" },
+    ],
+    status: "coming-soon",
+    hiScore: 745000,
+    addedAt: "2026-12-04",
+  },
+  {
+    slug: "kung-fu-hero",
+    title: "Kung-Fu Hero",
+    tagline: "Arti marziali",
+    description: "Sali i piani del tempio sconfiggendo i maestri di ogni stile.",
+    category: "picchiaduro",
+    cover: "/games/kung-fu-hero.png",
+    orientation: "landscape",
+    controls: [
+      { id: "a", label: "Pugno", sublabel: "Punch", color: "red" },
+      { id: "b", label: "Calcio", sublabel: "Kick", color: "yellow" },
+    ],
+    status: "coming-soon",
+    hiScore: 812400,
+    addedAt: "2026-12-08",
   },
 ];
 
-export function getGameBySlug(slug: string): Game | undefined {
+export function getGame(slug: string): Game | undefined {
   return games.find((g) => g.slug === slug);
 }
 
-export function getFeaturedGames(): Game[] {
-  return games.filter((g) => g.featured).sort((a, b) => b.popularity - a.popularity);
+export function getFeaturedGame(): Game {
+  return games.find((g) => g.featured && g.status === "playable") ?? games[0];
 }
 
-export function getGamesByCategory(category: CategorySlug): Game[] {
-  return games.filter((g) => g.categories.includes(category));
-}
-
-export function getPopularGames(limit = 6): Game[] {
-  return [...games].sort((a, b) => b.popularity - a.popularity).slice(0, limit);
-}
-
-export function getNewestGames(limit = 6): Game[] {
-  return [...games]
-    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
-    .slice(0, limit);
+export function searchGames(query: string): Game[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return games.filter(
+    (g) =>
+      g.title.toLowerCase().includes(q) ||
+      g.tagline.toLowerCase().includes(q) ||
+      g.category.includes(q),
+  );
 }
