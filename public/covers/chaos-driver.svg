@@ -4,6 +4,6 @@
 <path d="M0 230q140-140 320-60t320-55v245H0z" fill="#101a30"/><path d="M-20 275q180-140 360-60t340-65" fill="none" stroke="#f7e9a1" stroke-width="45"/><path d="M-20 275q180-140 360-60t340-65" fill="none" stroke="#26364f" stroke-width="35"/><path d="M-20 275q180-140 360-60t340-65" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="18 20"/><g transform="translate(290 135) rotate(-12)"><path d="M-90 40l35-55h125l45 55-18 55H-70z" fill="#e84e55" stroke="#fff" stroke-width="6"/><path d="M-40-10h85l28 38h-140z" fill="#72dfff"/><circle cx="-45" cy="88" r="18" fill="#10131f"/><circle cx="75" cy="88" r="18" fill="#10131f"/></g>
 <path d="M0 300L640 190M0 335L640 225" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
 <rect x="22" y="22" width="596" height="316" rx="14" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
-<text x="34" y="290" font-family="Arial,sans-serif" font-size="35" font-weight="900" letter-spacing="2" fill="#fff" stroke="#10152b" stroke-width="2" paint-order="stroke">CHAOS DRIVER</text>
-<text x="37" y="319" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#b9f5ff">ARCADE DRIFT RACING</text>
+
+
 </svg>
