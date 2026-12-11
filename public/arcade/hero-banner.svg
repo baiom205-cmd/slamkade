@@ -32,7 +32,7 @@
  <!-- storefront -->
  <path d="M80 285V95h250v190z" fill="#111a35" stroke="#42eaff" stroke-width="5"/>
  <path d="M105 130h200v65H105z" fill="#21153b" stroke="#ff42bb" stroke-width="4"/>
- <text x="205" y="174" text-anchor="middle" fill="#ff76d0" font-family="Arial,sans-serif" font-size="32" font-weight="900" letter-spacing="3">BAD CITY</text>
+ 
  <path d="M110 220h190v65H110z" fill="#10182d" stroke="#6279a8" stroke-width="3"/>
  <path d="M135 238h35v47h-35zm58 0h35v47h-35z" fill="#42eaff" opacity=".7"/>
  <!-- brick wall and alley signs -->
