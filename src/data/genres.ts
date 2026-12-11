@@ -13,4 +13,6 @@ export const genres: GameGenre[] = [
   { slug: "racing", name: "Corse", icon: "🏎️" },
   { slug: "puzzle", name: "Puzzle", icon: "🧩" },
   { slug: "retro-classics", name: "Retro Classici", icon: "👾" },
+  { slug: "spicy", name: "Spicy", icon: "🌶️" },
+  { slug: "banned", name: "Banned", icon: "🚫" },
 ];
